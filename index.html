@@ -29,6 +29,20 @@
     } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
   })();
 </script>
+<script>
+  /* 새 서비스 워커가 이전 캐시를 이어받으면 한 번만 새로 열어 화면과 코드를 맞춘다
+     (문서 안에 있어 항상 새 버전으로 실행된다) */
+  (function () {
+    if (!('serviceWorker' in navigator)) return;
+    var had = !!navigator.serviceWorker.controller;
+    var reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!had || reloading) return;
+      reloading = true;
+      location.reload();
+    });
+  })();
+</script>
 </head>
 <body>
 

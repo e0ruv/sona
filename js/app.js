@@ -1580,6 +1580,7 @@
       navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
       return;
     }
+    // 새 버전이 이전 캐시를 이어받을 때의 새로 열기는 index.html 인라인 스크립트가 처리한다
     navigator.serviceWorker.register('./sw.js').catch(() => { /* 오프라인 캐시는 없어도 동작 */ });
   }
 

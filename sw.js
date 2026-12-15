@@ -63,6 +63,13 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(networkFirst(req, true));
     return;
   }
+  // JS/CSS 는 네트워크 우선 — 새로 배포한 화면과 코드가 항상 짝을 이룬다 (오프라인일 때만 캐시)
+  const isCode = dest === 'script' || dest === 'style'
+    || url.pathname.endsWith('.js') || url.pathname.endsWith('.css');
+  if (isCode) {
+    event.respondWith(networkFirst(req, false));
+    return;
+  }
   event.respondWith(staleWhileRevalidate(req));
 });
 
