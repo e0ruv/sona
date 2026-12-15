@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SONA</title>
+<meta name="description" content="SONA — 내 음악을 가장 아름답게 듣는 개인 뮤직 플레이어">
+<meta name="theme-color" content="#07090c">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SONA">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="preload" href="./fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./css/app.css">
+<script>
+  /* 첫 페인트 전에 테마를 정해 깜빡임을 막는다 (기본: 다크) */
+  (function () {
+    try {
+      var t = localStorage.getItem('sona.theme');
+      if (t !== 'light' && t !== 'dark') t = 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', t === 'light' ? '#eef1f6' : '#07090c');
+    } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+  })();
+</script>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-4.6v-6H9.6v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.2c.7 0 1.3.3 1.8.8l1 1.2h7A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5a4.2 4.2 0 0 1-.5-8.37 5.6 5.6 0 0 1 10.7-1.2 3.7 3.7 0 0 1 .3 7.36c-.3.02-.6.03-.9.03"/><path d="M7.2 18.5h9.6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6.5h11M4 12h11M4 17.5h7"/><path d="M18.5 11.5v7.2"/><circle cx="17" cy="18.7" r="1.8"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h3M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.4"/><path d="m16 16 4.2 4.2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.2 5.4c0-.9 1-1.5 1.8-1l9 5.9c.7.5.7 1.5 0 2l-9 5.9c-.8.5-1.8-.1-1.8-1z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.8" y="4.6" width="3.9" height="14.8" rx="1.6" fill="currentColor" stroke="none"/><rect x="13.3" y="4.6" width="3.9" height="14.8" rx="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18.8 6.1v11.8c0 .9-1 1.5-1.8 1l-8.2-5.9a1.2 1.2 0 0 1 0-2l8.2-5.9c.8-.5 1.8.1 1.8 1z" fill="currentColor" stroke="none"/><rect x="4.6" y="5" width="2.2" height="14" rx="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M5.2 6.1v11.8c0 .9 1 1.5 1.8 1l8.2-5.9a1.2 1.2 0 0 0 0-2L7 5.1c-.8-.5-1.8.1-1.8 1z" fill="currentColor" stroke="none"/><rect x="17.2" y="5" width="2.2" height="14" rx="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M17 4.5 20.5 8 17 11.5M17 12.5 20.5 16 17 19.5"/><path d="M4 7.5h3.2c1.3 0 2.5.6 3.3 1.6l3 3.8c.8 1 2 1.6 3.3 1.6H20M4 16.5h3.2c1.3 0 2.5-.6 3.3-1.6l.8-1M20 7.5h-2.2"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 3.8 20.2 7 17 10.2M20 7H7.6A3.6 3.6 0 0 0 4 10.6v.6"/><path d="M7 20.2 3.8 17 7 13.8M4 17h12.4a3.6 3.6 0 0 0 3.6-3.6v-.6"/></symbol>
+  <symbol id="i-repeat-one" viewBox="0 0 24 24"><path d="M17 3.8 20.2 7 17 10.2M20 7H7.6A3.6 3.6 0 0 0 4 10.6v.6"/><path d="M7 20.2 3.8 17 7 13.8M4 17h12.4a3.6 3.6 0 0 0 3.6-3.6v-.6"/><path d="M11.4 10.4l1.3-.9v5.1"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.8a7.3 7.3 0 0 1 0 10.4"/></symbol>
+  <symbol id="i-volume-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.6v12.8L7.2 14.5H4z"/><path d="m16 9.8 4.4 4.4M20.4 9.8 16 14.2"/></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 6.5h10M4 12h10M4 17.5h6"/><path d="M17.4 11.2 21 13.6l-3.6 2.4z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M5 6.5h9M5 12h14M5 17.5h8"/><circle cx="18.6" cy="5.6" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.6" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.4" cy="12" r="1.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.4L18.5 9"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m5.5 15 6.5-6.4L18.5 15"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4.5M8 8.2 12 4.2l4 4"/><path d="M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M8 11.6 12 15.6l4-4"/><path d="M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2V7"/><path d="M6.5 7l.8 12.1c0 .8.7 1.4 1.5 1.4h6.4c.8 0 1.5-.6 1.5-1.4L17.5 7"/><path d="M10.2 11v5.6M13.8 11v5.6"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4L20 8a2.1 2.1 0 0 0-3-3L5.5 16.5z"/><path d="m15.5 6.5 3 3"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.2" y="5.5" width="13" height="13" rx="3"/><path d="m16.2 10.5 4.6-2.6v8.2l-4.6-2.6z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="8.7" cy="9.6" r="1.6"/><path d="m4.6 17.4 4.3-4.3a2 2 0 0 1 2.8 0l2.4 2.4a2 2 0 0 0 2.8 0l2.4-2.4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.4 4.4L19 6.5"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4.5H4.5V9M15 4.5h4.5V9M9 19.5H4.5V15M15 19.5h4.5V15"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-13.6 5.7M4 12a8 8 0 0 1 13.6-5.7"/><path d="M17.4 3.4v3.2h-3.2M6.6 20.6v-3.2h3.2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.4 19.6 6 18M18 6l1.6-1.6"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.5s-7.5-4.4-7.5-9.4A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.5 2.7c0 5-7.5 9.4-7.5 9.4z"/></symbol>
+</svg>
+
+<div class="splash" id="splash" aria-hidden="true">
+  <img src="./icons/splash.png" alt="" class="splash-logo">
+  <span class="splash-word">SONA</span>
+</div>
+
+<div class="app" id="app">
+
+  <!-- ───────────────────────────── sidebar (desktop) ───────────────────────── -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img class="brand-mark" src="./icons/mark-96.png" alt="" width="40" height="40">
+      <div class="brand-text">
+        <span class="brand-name">SONA</span>
+        <span class="brand-sub">personal player</span>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav" aria-label="주 메뉴">
+      <button class="nav-item" data-view="home"><svg class="ico"><use href="#i-home"/></svg><span>홈</span></button>
+      <button class="nav-item" data-view="tracks"><svg class="ico"><use href="#i-grid"/></svg><span>전체 곡</span><em class="nav-count" data-count="all">0</em></button>
+      <button class="nav-item" data-view="local"><svg class="ico"><use href="#i-folder"/></svg><span>로컬</span><em class="nav-count" data-count="local">0</em></button>
+      <button class="nav-item" data-view="cloud"><svg class="ico"><use href="#i-cloud"/></svg><span>클라우드</span><em class="nav-count" data-count="cloud">0</em></button>
+      <button class="nav-item" data-view="playlists"><svg class="ico"><use href="#i-list"/></svg><span>플레이리스트</span><em class="nav-count" data-count="playlists">0</em></button>
+    </nav>
+
+    <div class="side-block">
+      <div class="side-head">
+        <span>내 플레이리스트</span>
+        <button class="mini-btn" id="sidePlaylistNew" title="새 플레이리스트" aria-label="새 플레이리스트"><svg class="ico"><use href="#i-plus"/></svg></button>
+      </div>
+      <div class="side-list" id="sidePlaylists"></div>
+    </div>
+
+    <div class="side-foot">
+      <button class="nav-item nav-settings" data-view="settings"><svg class="ico"><use href="#i-settings"/></svg><span>설정</span></button>
+      <div class="storage-chip" id="storageChip" title="이 기기에 저장된 로컬 음악">
+        <svg class="ico"><use href="#i-folder"/></svg><span id="storageText">로컬 저장소</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ───────────────────────────── main ────────────────────────────────────── -->
+  <main class="main" id="main">
+    <header class="topbar">
+      <div class="tb-title">
+        <h1 id="viewTitle">홈</h1>
+        <p id="viewSub">내 음악을 한곳에서</p>
+      </div>
+      <div class="tb-tools">
+        <label class="search" for="search">
+          <svg class="ico"><use href="#i-search"/></svg>
+          <input id="search" type="search" placeholder="곡, 아티스트 검색" autocomplete="off" spellcheck="false">
+          <button class="search-clear" id="searchClear" type="button" aria-label="검색 지우기" hidden><svg class="ico"><use href="#i-close"/></svg></button>
+        </label>
+        <div class="seg" id="filterSeg" role="tablist" aria-label="음원 위치 필터">
+          <button data-filter="all" class="on" role="tab">전체</button>
+          <button data-filter="local" role="tab">로컬</button>
+          <button data-filter="cloud" role="tab">클라우드</button>
+        </div>
+        <button class="glass-btn icon-only" id="btnTheme" title="라이트 모드로" aria-label="테마 전환"><svg class="ico th-moon"><use href="#i-moon"/></svg><svg class="ico th-sun"><use href="#i-sun"/></svg></button>
+        <button class="glass-btn icon-only" id="btnSettings" title="설정" aria-label="설정"><svg class="ico"><use href="#i-settings"/></svg></button>
+        <button class="glass-btn accent" id="btnAdd"><svg class="ico"><use href="#i-plus"/></svg><span>곡 추가</span></button>
+      </div>
+    </header>
+
+    <div class="content" id="content" tabindex="-1"></div>
+  </main>
+
+  <!-- ───────────────────────────── now playing panel ───────────────────────── -->
+  <aside class="nowpanel" id="nowpanel" aria-label="지금 재생">
+    <div class="np-bg" id="npBg"></div>
+    <div class="np-veil"></div>
+    <div class="np-inner">
+      <div class="np-head">
+        <span class="np-eyebrow">지금 재생</span>
+        <button class="mini-btn" id="npQueueBtn" title="다음 곡" aria-label="다음 곡"><svg class="ico"><use href="#i-queue"/></svg></button>
+      </div>
+      <div class="np-artwrap" id="npArtWrap">
+        <div class="np-art-fallback"><img class="fb-logo" src="./icons/logo.png" alt=""><span>SONA</span></div>
+        <img class="np-art" id="npArt" alt="">
+        <video class="np-video" id="npVideo" playsinline muted loop preload="none"></video>
+        <button class="np-media-toggle" id="npMediaToggle" hidden><svg class="ico"><use href="#i-video"/></svg><span>영상</span></button>
+      </div>
+      <div class="np-meta">
+        <h2 class="np-title" id="npTitle">아직 재생 중인 곡이 없어요</h2>
+        <p class="np-artist" id="npArtist">곡을 선택하면 여기서 가사를 볼 수 있어요</p>
+      </div>
+      <div class="np-lyrics" id="npLyrics"></div>
+    </div>
+    <div class="queue-panel" id="npQueue" hidden>
+      <div class="queue-head"><span>다음 순서</span><button class="mini-btn" id="queueClose" aria-label="닫기"><svg class="ico"><use href="#i-close"/></svg></button></div>
+      <div class="queue-list" id="queueList"></div>
+    </div>
+  </aside>
+
+  <!-- ───────────────────────────── player bar ──────────────────────────────── -->
+  <section class="playerbar" id="playerbar" aria-label="플레이어">
+    <div class="pb-now">
+      <button class="pb-art" id="pbArt" aria-label="지금 재생 곡 크게 보기">
+        <img alt="" id="pbArtImg">
+        <span class="pb-art-fallback"><img class="fb-logo" src="./icons/logo.png" alt=""></span>
+      </button>
+      <div class="pb-meta">
+        <div class="pb-title" id="pbTitle">재생할 곡을 선택하세요</div>
+        <div class="pb-artist" id="pbArtist">SONA</div>
+      </div>
+    </div>
+
+    <div class="pb-center">
+      <div class="pb-controls">
+        <button class="ctrl sm" id="pbShuffle" title="셔플 (S)" aria-label="셔플"><svg class="ico"><use href="#i-shuffle"/></svg></button>
+        <button class="ctrl" id="pbPrev" title="이전 곡" aria-label="이전 곡"><svg class="ico"><use href="#i-prev"/></svg></button>
+        <button class="play-btn" id="pbPlay" title="재생 (Space)" aria-label="재생"><svg class="ico play-ico"><use href="#i-play"/></svg><svg class="ico pause-ico"><use href="#i-pause"/></svg></button>
+        <button class="ctrl" id="pbNext" title="다음 곡" aria-label="다음 곡"><svg class="ico"><use href="#i-next"/></svg></button>
+        <button class="ctrl sm" id="pbRepeat" title="반복" aria-label="반복"><svg class="ico"><use href="#i-repeat"/></svg></button>
+      </div>
+      <div class="pb-progress">
+        <span class="t num" id="pbCur">0:00</span>
+        <div class="bar" id="pbBar" role="slider" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+          <div class="bar-track"><div class="bar-fill" id="pbFill"></div><i class="bar-thumb" id="pbThumb"></i></div>
+        </div>
+        <span class="t num" id="pbDur">0:00</span>
+      </div>
+    </div>
+
+    <div class="pb-right">
+      <button class="ctrl sm vol-btn" id="pbVolumeBtn" title="음소거" aria-label="음소거"><svg class="ico"><use href="#i-volume"/></svg></button>
+      <input class="vol" id="pbVolume" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="볼륨">
+      <button class="ctrl sm" id="pbLyricsBtn" title="가사 패널" aria-label="가사 패널"><svg class="ico"><use href="#i-lyrics"/></svg></button>
+      <button class="ctrl sm" id="pbQueueBtn" title="다음 순서" aria-label="다음 순서"><svg class="ico"><use href="#i-queue"/></svg></button>
+      <button class="ctrl sm" id="pbExpand" title="전체 화면" aria-label="전체 화면"><svg class="ico"><use href="#i-expand"/></svg></button>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────── mobile mini player ──────────────────────── -->
+  <div class="miniplayer" id="miniplayer" hidden>
+    <button class="mp-open" id="mpOpen" aria-label="지금 재생 화면 열기">
+      <span class="mp-art"><img alt="" id="mpArtImg"><span class="mp-art-fallback"><img class="fb-logo" src="./icons/logo.png" alt=""></span></span>
+      <span class="mp-meta">
+        <span class="mp-title" id="mpTitle">재생할 곡을 선택하세요</span>
+        <span class="mp-artist" id="mpArtist"></span>
+      </span>
+    </button>
+    <button class="mp-btn" id="mpPlay" aria-label="재생"><svg class="ico play-ico"><use href="#i-play"/></svg><svg class="ico pause-ico"><use href="#i-pause"/></svg></button>
+    <button class="mp-btn" id="mpNext" aria-label="다음 곡"><svg class="ico"><use href="#i-next"/></svg></button>
+    <div class="mp-line"><div class="mp-line-fill" id="mpLineFill"></div></div>
+  </div>
+
+  <!-- ───────────────────────────── tab bar (mobile) ────────────────────────── -->
+  <nav class="tabbar" id="tabbar" aria-label="탭 메뉴">
+    <button class="tab" data-view="home"><svg class="ico"><use href="#i-home"/></svg><span>홈</span></button>
+    <button class="tab" data-view="tracks"><svg class="ico"><use href="#i-grid"/></svg><span>전체</span></button>
+    <button class="tab" data-view="local"><svg class="ico"><use href="#i-folder"/></svg><span>로컬</span></button>
+    <button class="tab" data-view="cloud"><svg class="ico"><use href="#i-cloud"/></svg><span>클라우드</span></button>
+    <button class="tab" data-view="playlists"><svg class="ico"><use href="#i-list"/></svg><span>목록</span></button>
+  </nav>
+
+  <!-- ───────────────────────────── full screen player ──────────────────────── -->
+  <section class="fullplayer" id="fullplayer" aria-hidden="true">
+    <div class="fp-bg" id="fpBg"></div>
+    <div class="fp-veil"></div>
+    <div class="fp-inner">
+      <header class="fp-head">
+        <button class="fp-btn" id="fpClose" aria-label="닫기"><svg class="ico"><use href="#i-down"/></svg></button>
+        <div class="fp-head-mid"><span class="fp-eyebrow">재생 중</span><strong id="fpSource">SONA</strong></div>
+        <button class="fp-btn" id="fpMore" aria-label="곡 메뉴"><svg class="ico"><use href="#i-more"/></svg></button>
+      </header>
+
+      <div class="fp-stage" id="fpStage">
+        <div class="fp-artwrap" id="fpArtWrap">
+          <div class="fp-art-fallback"><img class="fb-logo" src="./icons/logo.png" alt=""><span>SONA</span></div>
+          <img class="fp-art" id="fpArt" alt="">
+          <video class="fp-video" id="fpVideo" playsinline muted loop preload="none"></video>
+          <button class="fp-media-toggle" id="fpMediaToggle" hidden><svg class="ico"><use href="#i-video"/></svg><span>영상</span></button>
+        </div>
+        <div class="fp-lyrics" id="fpLyrics"></div>
+      </div>
+
+      <div class="fp-meta">
+        <div class="fp-line1">
+          <div class="fp-text">
+            <h2 class="fp-title" id="fpTitle">재생할 곡을 선택하세요</h2>
+            <p class="fp-artist" id="fpArtist"></p>
+          </div>
+          <button class="fp-btn fp-lyrics-toggle" id="fpLyricsToggle" aria-label="가사 보기"><svg class="ico"><use href="#i-lyrics"/></svg></button>
+        </div>
+        <div class="fp-progress">
+          <div class="bar" id="fpBar" role="slider" aria-label="재생 위치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+            <div class="bar-track"><div class="bar-fill" id="fpFill"></div><i class="bar-thumb" id="fpThumb"></i></div>
+          </div>
+          <div class="fp-times"><span class="num" id="fpCur">0:00</span><span class="num" id="fpDur">0:00</span></div>
+        </div>
+        <div class="fp-controls">
+          <button class="ctrl sm" id="fpShuffle" aria-label="셔플"><svg class="ico"><use href="#i-shuffle"/></svg></button>
+          <button class="ctrl" id="fpPrev" aria-label="이전 곡"><svg class="ico"><use href="#i-prev"/></svg></button>
+          <button class="play-btn lg" id="fpPlay" aria-label="재생"><svg class="ico play-ico"><use href="#i-play"/></svg><svg class="ico pause-ico"><use href="#i-pause"/></svg></button>
+          <button class="ctrl" id="fpNext" aria-label="다음 곡"><svg class="ico"><use href="#i-next"/></svg></button>
+          <button class="ctrl sm" id="fpRepeat" aria-label="반복"><svg class="ico"><use href="#i-repeat"/></svg></button>
+        </div>
+        <div class="fp-extra">
+          <button class="fp-chip" id="fpQueueBtn"><svg class="ico"><use href="#i-queue"/></svg><span>다음 곡</span></button>
+          <button class="fp-chip" id="fpInfoBtn"><svg class="ico"><use href="#i-more"/></svg><span>곡 정보</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────── overlays ────────────────────────────────── -->
+  <div class="dropzone" id="dropzone"><div class="dz-inner"><svg class="ico"><use href="#i-upload"/></svg><strong>여기에 놓으면 바로 추가돼요</strong><span>음악 · LRC 가사 · 커버 · 영상(mp4)</span></div></div>
+  <div class="context-menu" id="contextMenu" hidden></div>
+  <div class="modal-root" id="modalRoot" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <input type="file" id="fileAny" class="hidden-input" multiple accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.lrc,image/png,image/jpeg,image/webp,video/mp4">
+  <input type="file" id="fileFolder" class="hidden-input" multiple webkitdirectory directory>
+  <audio id="audio" preload="metadata"></audio>
+</div>
+
+<script src="./js/util.js"></script>
+<script src="./js/lrc.js"></script>
+<script src="./js/id3.js"></script>
+<script src="./js/db.js"></script>
+<script src="./js/cloud.js"></script>
+<script src="./js/art.js"></script>
+<script src="./js/player.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>

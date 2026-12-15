@@ -1,0 +1,64 @@
+{
+  "name": "sona",
+  "productName": "SONA",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SONA — 내 음악을 가장 아름답게 듣는 개인 뮤직 플레이어 (web · PWA · Windows)",
+  "author": {
+    "name": "enp",
+    "email": "enp7@users.noreply.github.com"
+  },
+  "license": "MIT",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64",
+    "pack": "electron-builder --dir"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "io.github.e0ruv.sona",
+    "productName": "SONA",
+    "copyright": "© 2026 enp",
+    "directories": {
+      "output": "dist",
+      "buildResources": "electron/build"
+    },
+    "files": [
+      "electron/main.js",
+      "electron/preload.js",
+      "index.html",
+      "css/**/*",
+      "js/**/*",
+      "icons/**/*",
+      "fonts/**/*",
+      "manifest.webmanifest",
+      "sw.js",
+      "package.json"
+    ],
+    "win": {
+      "icon": "electron/build/icon.ico",
+      "target": [
+        { "target": "portable", "arch": ["x64"] },
+        { "target": "nsis", "arch": ["x64"] }
+      ]
+    },
+    "portable": {
+      "artifactName": "SONA-Portable-${version}.exe",
+      "requestExecutionLevel": "user"
+    },
+    "nsis": {
+      "artifactName": "SONA-Setup-${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "SONA",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

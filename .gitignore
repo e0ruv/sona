@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+npm-debug.log*
+
+# 검증용 산출물 (로컬에만)
+work/shots/
+work/test-assets/
+
+# GitHub App 토큰에 workflows 권한이 없어 로컬에만 둔다.
+# 실제 적용은 electron/build-exe.yml 참고본을 GitHub 웹에서 추가한다.
+.github/workflows/
