@@ -35,7 +35,6 @@
 <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-4.6v-6H9.6v6H5a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
-  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.2c.7 0 1.3.3 1.8.8l1 1.2h7A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z"/></symbol>
   <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5a4.2 4.2 0 0 1-.5-8.37 5.6 5.6 0 0 1 10.7-1.2 3.7 3.7 0 0 1 .3 7.36c-.3.02-.6.03-.9.03"/><path d="M7.2 18.5h9.6"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6.5h11M4 12h11M4 17.5h7"/><path d="M18.5 11.5v7.2"/><circle cx="17" cy="18.7" r="1.8"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h3M11 17h9"/><circle cx="16" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
@@ -58,10 +57,10 @@
   <symbol id="i-up" viewBox="0 0 24 24"><path d="m5.5 15 6.5-6.4L18.5 15"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4.5M8 8.2 12 4.2l4 4"/><path d="M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M8 11.6 12 15.6l4-4"/><path d="M4.5 15.5v3A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5v-3"/></symbol>
+  <symbol id="i-cloud-download" viewBox="0 0 24 24"><path d="M7.2 17.5a4.2 4.2 0 0 1-.5-8.37 5.6 5.6 0 0 1 10.7-1.2 3.7 3.7 0 0 1 .3 7.36c-.3.02-.6.03-.9.03H7.2z"/><path d="M12 12.5v5.5M9.8 15.8 12 18l2.2-2.2"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5.2c0-.7.5-1.2 1.2-1.2h2.6c.7 0 1.2.5 1.2 1.2V7"/><path d="M6.5 7l.8 12.1c0 .8.7 1.4 1.5 1.4h6.4c.8 0 1.5-.6 1.5-1.4L17.5 7"/><path d="M10.2 11v5.6M13.8 11v5.6"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4L20 8a2.1 2.1 0 0 0-3-3L5.5 16.5z"/><path d="m15.5 6.5 3 3"/></symbol>
   <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.2" y="5.5" width="13" height="13" rx="3"/><path d="m16.2 10.5 4.6-2.6v8.2l-4.6-2.6z"/></symbol>
-  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="8.7" cy="9.6" r="1.6"/><path d="m4.6 17.4 4.3-4.3a2 2 0 0 1 2.8 0l2.4 2.4a2 2 0 0 0 2.8 0l2.4-2.4"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.4 4.4L19 6.5"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4.5H4.5V9M15 4.5h4.5V9M9 19.5H4.5V15M15 19.5h4.5V15"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-13.6 5.7M4 12a8 8 0 0 1 13.6-5.7"/><path d="M17.4 3.4v3.2h-3.2M6.6 20.6v-3.2h3.2"/></symbol>
@@ -89,9 +88,8 @@
 
     <nav class="nav" id="nav" aria-label="주 메뉴">
       <button class="nav-item" data-view="home"><svg class="ico"><use href="#i-home"/></svg><span>홈</span></button>
-      <button class="nav-item" data-view="tracks"><svg class="ico"><use href="#i-grid"/></svg><span>전체 곡</span><em class="nav-count" data-count="all">0</em></button>
-      <button class="nav-item" data-view="local"><svg class="ico"><use href="#i-folder"/></svg><span>로컬</span><em class="nav-count" data-count="local">0</em></button>
-      <button class="nav-item" data-view="cloud"><svg class="ico"><use href="#i-cloud"/></svg><span>클라우드</span><em class="nav-count" data-count="cloud">0</em></button>
+      <button class="nav-item" data-view="tracks"><svg class="ico"><use href="#i-grid"/></svg><span>노래</span><em class="nav-count" data-count="all">0</em></button>
+      <button class="nav-item" data-view="downloads"><svg class="ico"><use href="#i-cloud-download"/></svg><span>다운로드됨</span><em class="nav-count" data-count="downloads">0</em></button>
       <button class="nav-item" data-view="playlists"><svg class="ico"><use href="#i-list"/></svg><span>플레이리스트</span><em class="nav-count" data-count="playlists">0</em></button>
     </nav>
 
@@ -105,9 +103,6 @@
 
     <div class="side-foot">
       <button class="nav-item nav-settings" data-view="settings"><svg class="ico"><use href="#i-settings"/></svg><span>설정</span></button>
-      <div class="storage-chip" id="storageChip" title="이 기기에 저장된 로컬 음악">
-        <svg class="ico"><use href="#i-folder"/></svg><span id="storageText">로컬 저장소</span>
-      </div>
     </div>
   </aside>
 
@@ -127,14 +122,8 @@
           <input id="search" type="search" placeholder="곡, 아티스트 검색" autocomplete="off" spellcheck="false">
           <button class="search-clear" id="searchClear" type="button" aria-label="검색 지우기" hidden><svg class="ico"><use href="#i-close"/></svg></button>
         </label>
-        <div class="seg" id="filterSeg" role="tablist" aria-label="음원 위치 필터">
-          <button data-filter="all" class="on" role="tab">전체</button>
-          <button data-filter="local" role="tab">로컬</button>
-          <button data-filter="cloud" role="tab">클라우드</button>
-        </div>
         <button class="glass-btn icon-only" id="btnTheme" title="라이트 모드로" aria-label="테마 전환"><svg class="ico th-moon"><use href="#i-moon"/></svg><svg class="ico th-sun"><use href="#i-sun"/></svg></button>
         <button class="glass-btn icon-only" id="btnSettings" title="설정" aria-label="설정"><svg class="ico"><use href="#i-settings"/></svg></button>
-        <button class="glass-btn accent" id="btnAdd"><svg class="ico"><use href="#i-plus"/></svg><span>곡 추가</span></button>
       </div>
     </header>
 
@@ -144,11 +133,15 @@
   <!-- ───────────────────────────── now playing panel ───────────────────────── -->
   <aside class="nowpanel" id="nowpanel" aria-label="지금 재생">
     <div class="np-bg" id="npBg"></div>
+    <div class="np-aurora" id="npAurora" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="np-veil"></div>
     <div class="np-inner">
       <div class="np-head">
         <span class="np-eyebrow">지금 재생</span>
-        <button class="mini-btn" id="npQueueBtn" title="다음 곡" aria-label="다음 곡"><svg class="ico"><use href="#i-queue"/></svg></button>
+        <div class="np-head-tools">
+          <button class="mini-btn" id="npDl" title="다운로드" aria-label="다운로드"><svg class="ico dl-ico"><use href="#i-download"/></svg><svg class="ico done-ico"><use href="#i-check"/></svg><span class="dl-spin"></span></button>
+          <button class="mini-btn" id="npQueueBtn" title="다음 곡" aria-label="다음 곡"><svg class="ico"><use href="#i-queue"/></svg></button>
+        </div>
       </div>
       <div class="np-artwrap" id="npArtWrap">
         <div class="np-art-fallback"><img class="fb-logo" src="./icons/logo.png" alt=""><span>SONA</span></div>
@@ -202,6 +195,7 @@
     <div class="pb-right">
       <button class="ctrl sm vol-btn" id="pbVolumeBtn" title="음소거" aria-label="음소거"><svg class="ico"><use href="#i-volume"/></svg></button>
       <input class="vol" id="pbVolume" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="볼륨">
+      <button class="ctrl sm dl-btn" id="pbDl" title="다운로드" aria-label="다운로드"><svg class="ico dl-ico"><use href="#i-download"/></svg><svg class="ico done-ico"><use href="#i-check"/></svg><span class="dl-spin"></span></button>
       <button class="ctrl sm" id="pbLyricsBtn" title="가사 패널" aria-label="가사 패널"><svg class="ico"><use href="#i-lyrics"/></svg></button>
       <button class="ctrl sm" id="pbQueueBtn" title="다음 순서" aria-label="다음 순서"><svg class="ico"><use href="#i-queue"/></svg></button>
       <button class="ctrl sm" id="pbExpand" title="전체 화면" aria-label="전체 화면"><svg class="ico"><use href="#i-expand"/></svg></button>
@@ -225,15 +219,15 @@
   <!-- ───────────────────────────── tab bar (mobile) ────────────────────────── -->
   <nav class="tabbar" id="tabbar" aria-label="탭 메뉴">
     <button class="tab" data-view="home"><svg class="ico"><use href="#i-home"/></svg><span>홈</span></button>
-    <button class="tab" data-view="tracks"><svg class="ico"><use href="#i-grid"/></svg><span>전체</span></button>
-    <button class="tab" data-view="local"><svg class="ico"><use href="#i-folder"/></svg><span>로컬</span></button>
-    <button class="tab" data-view="cloud"><svg class="ico"><use href="#i-cloud"/></svg><span>클라우드</span></button>
+    <button class="tab" data-view="tracks"><svg class="ico"><use href="#i-grid"/></svg><span>노래</span></button>
+    <button class="tab" data-view="downloads"><svg class="ico"><use href="#i-cloud-download"/></svg><span>다운로드됨</span></button>
     <button class="tab" data-view="playlists"><svg class="ico"><use href="#i-list"/></svg><span>목록</span></button>
   </nav>
 
   <!-- ───────────────────────────── full screen player ──────────────────────── -->
   <section class="fullplayer" id="fullplayer" aria-hidden="true">
     <div class="fp-bg" id="fpBg"></div>
+    <div class="fp-aurora" id="fpAurora" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="fp-veil"></div>
     <div class="fp-inner">
       <header class="fp-head">
@@ -275,8 +269,8 @@
           <button class="ctrl sm" id="fpRepeat" aria-label="반복"><svg class="ico"><use href="#i-repeat"/></svg></button>
         </div>
         <div class="fp-extra">
+          <button class="fp-chip" id="fpDl"><svg class="ico dl-ico"><use href="#i-download"/></svg><svg class="ico done-ico"><use href="#i-check"/></svg><span class="dl-spin"></span><span class="fp-dl-label" id="fpDlLabel">다운로드</span></button>
           <button class="fp-chip" id="fpQueueBtn"><svg class="ico"><use href="#i-queue"/></svg><span>다음 곡</span></button>
-          <button class="fp-chip" id="fpInfoBtn"><svg class="ico"><use href="#i-more"/></svg><span>곡 정보</span></button>
         </div>
       </div>
     </div>
@@ -299,21 +293,18 @@
   <section class="adminpanel" id="adminPanel" aria-hidden="true" aria-label="관리자"></section>
 
   <!-- ───────────────────────────── overlays ────────────────────────────────── -->
-  <div class="dropzone" id="dropzone"><div class="dz-inner"><svg class="ico"><use href="#i-upload"/></svg><strong>여기에 놓으면 바로 추가돼요</strong><span>음악 · LRC 가사 · 커버 · 영상(mp4)</span></div></div>
   <div class="context-menu" id="contextMenu" hidden></div>
   <div class="modal-root" id="modalRoot" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <input type="file" id="fileAny" class="hidden-input" multiple accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.lrc,image/png,image/jpeg,image/webp,video/mp4">
-  <input type="file" id="fileFolder" class="hidden-input" multiple webkitdirectory directory>
   <audio id="audio" preload="metadata"></audio>
 </div>
 
 <script src="./js/util.js"></script>
 <script src="./js/lrc.js"></script>
-<script src="./js/id3.js"></script>
 <script src="./js/db.js"></script>
 <script src="./js/cloud.js"></script>
+<script src="./js/offline.js"></script>
 <script src="./js/art.js"></script>
 <script src="./js/player.js"></script>
 <script src="./js/app.js"></script>
