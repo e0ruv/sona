@@ -1643,6 +1643,7 @@
       }
     });
     Player.on('error', (e) => SONA.toast(e.message || '재생 오류', 3200));
+    Player.on('blocked', () => SONA.toast('재생 버튼을 한 번 더 눌러 주세요', 2600));
     Player.on('volume', () => renderTransport());
     Player.on('settings', () => {
       SONA.safeStorage.set('sona.shuffle', Player.shuffle ? '1' : '0');
@@ -1809,6 +1810,15 @@
     bindEvents();
     render();
     tick();
+
+    // 미리 objectURL 을 만들어 두면 iPhone 에서 첫 재생이 사용자 제스처 안에서 바로 시작된다
+    setTimeout(async () => {
+      for (const t of state.tracks) {
+        if (t.source !== 'cloud' && t.audioKey) {
+          try { await SONA.Media.urlForKey(t.audioKey); } catch (e) { /* skip */ }
+        }
+      }
+    }, 350);
 
     // 저장 공간 표시
     DB.usage().then((u) => {

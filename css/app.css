@@ -1174,3 +1174,6 @@ html[data-theme="light"] .np-lyrics { padding: 34% 2px 44%; }
   .np-artwrap { max-width: 252px; }
 }
 .np-lyrics { padding: 30% 2px 40%; }
+html[data-theme="light"] .np-bg { opacity: .3; }
+html[data-theme="light"] .lyric-line { color: rgba(12, 16, 24, .42); }
+html[data-theme="light"] .lyric-line.past { color: rgba(12, 16, 24, .3); }
