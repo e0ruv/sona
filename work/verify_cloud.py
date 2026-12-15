@@ -146,13 +146,20 @@ def main():
         check('공개 raw URL 규칙', pulled[0]['audio'] == 'https://raw.githubusercontent.com/e0ruv/sona/main/' + entry['audio'], pulled[0]['audio'])
         check('pull 시 가사 유지', pulled[0]['lrc'] == '[ti:', pulled[0]['lrc'])
 
-        # UI: 클라우드에서 불러오기
-        page.evaluate("() => { SONA_APP.setView('settings'); }")
-        page.wait_for_timeout(300)
-        page.click('[data-act="cloud-pull"]')
-        page.wait_for_timeout(1200)
+        # UI: 관리자 모드(로고 3회 터치 → 6160)에서 클라우드 목록 새로고침
+        for _ in range(3):
+            page.click('#brandMark')
+            page.wait_for_timeout(90)
+        page.wait_for_timeout(250)
+        page.fill('#adminPass', '6160')
+        page.wait_for_timeout(600)
+        check('관리자 모드 진입', page.locator('#adminPanel.open').count() == 1)
+        page.click('[data-ad="pull"]')
+        page.wait_for_timeout(1500)
+        page.evaluate("() => SONA_APP.setView('tracks')")
+        page.wait_for_timeout(500)
         cloud_rows = page.locator('.badge.cloud').count()
-        check('설정에서 클라우드 불러오기 → 배지', cloud_rows >= 1, cloud_rows)
+        check('관리자에서 클라우드 불러오기 → 배지', cloud_rows >= 1, cloud_rows)
 
         # 삭제
         removed = page.evaluate("""async () => {
@@ -166,12 +173,10 @@ def main():
         check('삭제 후 미디어 파일 정리', media_left == [], media_left)
 
         # 연결 확인 (mock repo info 는 404 → 오류 처리 확인)
-        page.evaluate("() => { SONA_APP.setView('settings'); }")
-        page.wait_for_timeout(300)
-        page.click('[data-act="cloud-test"]')
-        page.wait_for_timeout(1000)
-        status = page.evaluate("() => SONA_APP.state.cloudStatus")
-        check('연결 확인 실패도 상태로 표시', status in ('ok', 'err'), status)
+        page.click('[data-ad="test"]')
+        page.wait_for_timeout(1200)
+        status = page.evaluate("() => SONA.Admin.state.statusKind")
+        check('관리자 연결 확인 실패도 상태로 표시', status in ('ok', 'err'), status)
 
         check('콘솔/페이지 에러 없음', len(errors) == 0, errors[:3])
         browser.close()

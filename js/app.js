@@ -25,12 +25,16 @@
     cloudNote: '',
     cloudStatus: 'idle', // idle | ok | err | busy
     importing: false,
-    settingsDraft: null
+    settingsDraft: null,
+    admin: false,
+    likes: new Set()
   };
+
+  const ADMIN_PASSCODE = '6160';
 
   const el = {};
   const VIEW_META = {
-    home: ['홈', '내 음악을 한곳에서'],
+    home: ['지금 듣기', '내 음악을 한곳에서'],
     tracks: ['전체 곡', '모든 음원'],
     local: ['로컬', '이 기기에 저장된 음악'],
     cloud: ['클라우드', 'GitHub 저장소와 동기화된 음악'],
@@ -120,7 +124,7 @@
     const meta = state.view === 'playlist'
       ? ['플레이리스트', (playlistById(state.playlistId) || {}).name || '']
       : (VIEW_META[state.view] || VIEW_META.home);
-    el.viewTitle.textContent = meta[0];
+    el.viewTitle.textContent = state.view === 'home' ? greeting() : meta[0];
     el.viewSub.textContent = state.view === 'playlist' ? meta[1] : meta[1];
 
     $$('#filterSeg button').forEach((b) => b.classList.toggle('on', b.dataset.filter === state.filter));
@@ -165,58 +169,117 @@
   }
 
   /* =========================================================== views */
+  function greeting() {
+    const h = new Date().getHours();
+    if (h < 5) return '늦은 밤이에요';
+    if (h < 11) return '좋은 아침이에요';
+    if (h < 17) return '좋은 오후예요';
+    if (h < 22) return '좋은 저녁이에요';
+    return '편안한 밤이에요';
+  }
+
+  function coverInner(track) {
+    if (!track) return '<svg class="ico"><use href="#i-lyrics"/></svg>';
+    if (track.coverUrl) return `<img data-cover-url="${esc(track.coverUrl)}" alt="" loading="lazy">`;
+    if (track.coverKey) return `<img data-cover-key="${esc(track.coverKey)}" alt="" loading="lazy">`;
+    return '<svg class="ico"><use href="#i-lyrics"/></svg>';
+  }
+
+  function quickCardHTML(track) {
+    return `<button class="qp-card" data-act="play" data-id="${track.id}" title="${esc(track.title || '')}">
+      <span class="qp-cover">${coverInner(track)}</span>
+      <span class="qp-text">
+        <span class="qp-title">${esc(track.title || '제목 없음')}</span>
+        <span class="qp-sub">${esc(track.artist || '알 수 없는 아티스트')}</span>
+      </span>
+      <span class="qp-play"><svg class="ico"><use href="#i-play"/></svg></span>
+    </button>`;
+  }
+
+  function squareCardHTML(track) {
+    return `<button class="sq-card" data-act="play" data-id="${track.id}">
+      <span class="sq-cover">${coverInner(track)}
+        ${track.videoKey || track.videoUrl ? '<span class="sq-vmark"><svg class="ico"><use href="#i-video"/></svg></span>' : ''}
+        <span class="sq-play"><svg class="ico"><use href="#i-play"/></svg></span>
+      </span>
+      <span class="sq-title">${esc(track.title || '제목 없음')}</span>
+      <span class="sq-sub">${esc(track.artist || '알 수 없는 아티스트')}</span>
+    </button>`;
+  }
+
   function viewHome() {
     const all = state.tracks;
-    const recent = all.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 6);
-    const pls = state.playlists.slice(0, 4);
-    const stats = `
-      <div class="stats">
-        <button class="stat" data-act="go-tracks"><svg class="ico"><use href="#i-grid"/></svg><b>${all.length}</b><span>전체 곡</span></button>
-        <button class="stat" data-act="go-local"><svg class="ico"><use href="#i-folder"/></svg><b>${localTracks().length}</b><span>로컬</span></button>
-        <button class="stat" data-act="go-cloud"><svg class="ico"><use href="#i-cloud"/></svg><b>${cloudTracks().length}</b><span>클라우드</span></button>
-        <button class="stat" data-act="go-playlists"><svg class="ico"><use href="#i-list"/></svg><b>${state.playlists.length}</b><span>플레이리스트</span></button>
+    const recent = all.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const quick = recent.slice(0, 6);
+    const squares = recent.slice(0, 12);
+    const liked = all.filter((t) => state.likes.has(t.id)).slice(0, 12);
+    const pls = state.playlists.slice(0, 8);
+
+    const head = `
+      <div class="home-head">
+        <div class="hh-text">
+          <p class="hh-eyebrow">지금 듣기</p>
+          <h2 class="hh-title">${esc(greeting())}</h2>
+        </div>
+        ${all.length ? `<div class="hh-actions">
+          <button class="chip-btn" data-act="add-file"><svg class="ico"><use href="#i-plus"/></svg><span>곡 추가</span></button>
+          <button class="chip-btn" data-act="add-folder"><svg class="ico"><use href="#i-folder"/></svg><span>폴더 불러오기</span></button>
+        </div>` : ''}
       </div>`;
 
-    const hero = `
-      <section class="hero">
-        <p class="hero-eyebrow">SONA · personal sound</p>
-        <h2>내 음악을,<br><em>가장 아름답게.</em></h2>
-        <p>기기에 있는 음원과 LRC 가사를 그대로 불러오면, 앨범 아트에 맞춘 가사 화면으로 재생돼요. GitHub에 올려 두면 폰과 PC 어디서든 같은 목록으로 듣습니다.</p>
-        <div class="hero-actions">
-          <button class="glass-btn accent" data-act="add-folder"><svg class="ico"><use href="#i-folder"/></svg><span>폴더 불러오기</span></button>
-          <button class="glass-btn" data-act="add-file"><svg class="ico"><use href="#i-upload"/></svg><span>파일 추가</span></button>
-          ${all.length ? '<button class="glass-btn" data-act="shuffle-all"><svg class="ico"><use href="#i-shuffle"/></svg><span>전체 셔플</span></button>' : ''}
-        </div>
-      </section>`;
-
     if (!all.length) {
-      return hero + emptyState({ title: '첫 곡을 불러와 주세요', desc: '음악 파일과 같은 이름의 .lrc 가사, 커버 이미지, mp4 영상을 함께 넣으면 자동으로 짝지어져요.', icon: 'i-upload' });
+      return head + `<div class="home-empty">
+        <div class="onboard" data-act="add-folder">
+          <span class="ob-art"><svg class="ico"><use href="#i-upload"/></svg></span>
+          <h3>여기로 음악을 끌어다 놓으세요</h3>
+          <p>음원과 같은 이름의 .lrc 가사, 커버 이미지, mp4 영상을 함께 넣으면 자동으로 짝지어져요.</p>
+          <span class="ob-formats">mp3 · m4a · wav · flac · ogg / LRC / JPG · PNG / MP4</span>
+          <div class="ob-actions">
+            <span class="glass-btn accent" role="button" data-act="add-file"><svg class="ico"><use href="#i-plus"/></svg><span>곡 추가</span></span>
+            <span class="glass-btn" role="button" data-act="add-folder"><svg class="ico"><use href="#i-folder"/></svg><span>폴더 불러오기</span></span>
+          </div>
+        </div>
+      </div>`;
     }
 
-    const recentHTML = `
-      <section class="section">
-        <div class="section-head"><h3>최근 추가</h3><button data-act="go-tracks">전체 보기</button></div>
-        ${trackListHTML(recent, { compact: true })}
-      </section>`;
+    const quickHTML = `<section class="section">
+      <div class="section-head"><h3>퀵 픽</h3><button data-act="go-tracks">전체 보기</button></div>
+      <div class="quick-grid">${quick.map(quickCardHTML).join('')}</div>
+    </section>`;
 
-    const plHTML = `
-      <section class="section">
-        <div class="section-head"><h3>플레이리스트</h3><button data-act="go-playlists">모두 보기</button></div>
-        ${pls.length ? `<div class="pl-grid">${pls.map(plCardHTML).join('')}
-          <button class="pl-card" data-act="new-playlist"><div class="pl-cover"><svg class="ico"><use href="#i-plus"/></svg></div><div class="pl-name">새 플레이리스트</div><div class="pl-count">빈 목록 만들기</div></button>
-        </div>` : `<div class="pl-grid"><button class="pl-card" data-act="new-playlist"><div class="pl-cover"><svg class="ico"><use href="#i-plus"/></svg></div><div class="pl-name">새 플레이리스트</div><div class="pl-count">좋아하는 곡을 모아 보세요</div></button></div>`}
-      </section>`;
+    const recentHTML = `<section class="section">
+      <div class="section-head"><h3>최근 추가된 음악</h3><button data-act="go-tracks">전체 보기</button></div>
+      <div class="card-grid">${squares.map(squareCardHTML).join('')}</div>
+    </section>`;
 
-    return hero + stats + recentHTML + plHTML;
+    const likedHTML = liked.length ? `<section class="section">
+      <div class="section-head"><h3>좋아하는 곡</h3><span class="sh-note">${liked.length}곡</span></div>
+      <div class="card-grid">${liked.map(squareCardHTML).join('')}</div>
+    </section>` : '';
+
+    const plHTML = `<section class="section">
+      <div class="section-head"><h3>플레이리스트</h3><button data-act="go-playlists">모두 보기</button></div>
+      <div class="card-grid">${pls.map(plCardHTML).join('')}
+        <button class="sq-card is-new" data-act="new-playlist">
+          <span class="sq-cover"><svg class="ico"><use href="#i-plus"/></svg></span>
+          <span class="sq-title">새 플레이리스트</span>
+          <span class="sq-sub">좋아하는 곡을 모아 보세요</span>
+        </button>
+      </div>
+    </section>`;
+
+    return head + quickHTML + recentHTML + likedHTML + plHTML;
   }
 
   function plCardHTML(pl) {
     const tracks = playlistTracks(pl);
     const cover = tracks.find((t) => t.coverKey || t.coverUrl);
-    return `<button class="pl-card" data-act="open-playlist" data-id="${pl.id}">
-      <div class="pl-cover">${cover ? `<img data-cover-key="${cover.coverKey || ''}" data-cover-url="${cover.coverUrl || ''}" alt="">` : '<svg class="ico"><use href="#i-list"/></svg>'}</div>
-      <div class="pl-name">${esc(pl.name)}</div>
-      <div class="pl-count">${tracks.length}곡</div>
+    return `<button class="sq-card pl-card" data-act="open-playlist" data-id="${pl.id}">
+      <span class="sq-cover pl-cover">${cover ? `<img data-cover-key="${cover.coverKey || ''}" data-cover-url="${cover.coverUrl || ''}" alt="">` : '<svg class="ico"><use href="#i-list"/></svg>'}
+        <span class="sq-play"><svg class="ico"><use href="#i-play"/></svg></span>
+      </span>
+      <span class="sq-title pl-name">${esc(pl.name)}</span>
+      <span class="sq-sub pl-count">${tracks.length}곡</span>
     </button>`;
   }
 
@@ -226,8 +289,8 @@
     const title = q ? '검색 결과' : (state.view === 'local' ? '로컬 음악' : state.view === 'cloud' ? '클라우드 음악' : '전체 곡');
 
     if (state.view === 'cloud' && !Cloud.isConnected() && !cloudTracks().length) {
-      return `<div class="mini-note"><svg class="ico"><use href="#i-cloud"/></svg><span>아직 GitHub가 연결되지 않았어요. 설정에서 저장소와 PAT를 넣으면 클라우드 목록을 불러옵니다.</span></div>
-        ${emptyState({ title: '클라우드가 비어 있어요', desc: '로컬 곡을 클라우드로 올리면 폰과 PC에서 같은 목록을 들을 수 있어요. 설정에서 GitHub를 연결해 주세요.', icon: 'i-cloud' })}`;
+      return `<div class="mini-note"><svg class="ico"><use href="#i-cloud"/></svg><span>아직 클라우드가 연결되지 않았어요. 연결하면 폰과 PC에서 같은 목록으로 들을 수 있어요.</span></div>
+        ${emptyState({ title: '클라우드가 비어 있어요', desc: '아직 클라우드에 올린 곡이 없어요. 클라우드 목록은 이 기기의 곡과 함께 여기에 모입니다.', icon: 'i-cloud' })}`;
     }
 
     if (!list.length) {
@@ -240,10 +303,10 @@
     const total = list.reduce((acc, t) => acc + (t.duration || 0), 0);
     return `
       <div class="list-head">
-        <span>#</span><span>커버</span><span>곡</span><span>위치</span><span class="h-dur">시간</span><span></span>
+        <span class="h-idx">#</span><span></span><span>제목</span><span class="h-album">앨범</span><span class="h-status">상태</span><span class="h-dur">시간</span><span></span>
       </div>
       <div data-list="main">${trackListHTML(list)}</div>
-      <p class="hint" style="padding:14px 12px 0">${title} · ${list.length}곡 · ${fmt(total)}</p>`;
+      <p class="hint list-foot">${title} · ${list.length}곡 · ${fmt(total)}</p>`;
   }
 
   function trackListHTML(list, opts) {
@@ -256,9 +319,7 @@
     const o = opts || {};
     const isCurrent = state.current && state.current.id === track.id;
     const playing = isCurrent && !Player.paused;
-    const cover = track.coverUrl
-      ? `<img data-cover-url="${esc(track.coverUrl)}" alt="" loading="lazy">`
-      : (track.coverKey ? `<img data-cover-key="${esc(track.coverKey)}" alt="" loading="lazy">` : '<svg class="ico"><use href="#i-lyrics"/></svg>');
+    const cover = coverInner(track);
     return `<div class="track-row ${isCurrent ? 'playing' : ''}" data-act="row" data-id="${track.id}">
       <div class="t-idx">
         <span class="t-num">${index + 1}</span>
@@ -268,8 +329,9 @@
       <div class="t-cover">${cover}${track.videoKey || track.videoUrl ? '<span class="t-vmark"><svg class="ico"><use href="#i-video"/></svg></span>' : ''}</div>
       <div class="t-main">
         <div class="t-title">${esc(track.title || '제목 없음')}</div>
-        <div class="t-sub">${esc(track.artist || '알 수 없는 아티스트')}${track.album ? ' · ' + esc(track.album) : ''}</div>
+        <div class="t-sub">${esc(track.artist || '알 수 없는 아티스트')}</div>
       </div>
+      <div class="t-album">${track.album ? esc(track.album) : '<span class="t-dash">—</span>'}</div>
       <div class="t-badges">${badgeHTML(track)}</div>
       <div class="t-dur num">${track.duration ? fmt(track.duration) : '--:--'}</div>
       <button class="t-more" data-act="menu" data-id="${track.id}" aria-label="곡 메뉴"><svg class="ico"><use href="#i-more"/></svg></button>
@@ -325,21 +387,14 @@
           </div>
         </div>
       </section>
-      ${tracks.length ? `<div class="list-head"><span>#</span><span>커버</span><span>곡</span><span>위치</span><span class="h-dur">시간</span><span></span></div>
+      ${tracks.length ? `<div class="list-head"><span class="h-idx">#</span><span></span><span>제목</span><span class="h-album">앨범</span><span class="h-status">상태</span><span class="h-dur">시간</span><span></span></div>
         <div data-list="playlist">${tracks.map((t, i) => trackRowHTML(t, i)).join('')}</div>`
         : emptyState({ title: '아직 곡이 없어요', desc: '곡 목록에서 ⋯ → ‘플레이리스트에 추가’로 담을 수 있어요.', icon: 'i-plus' })}`;
   }
 
   function viewSettings() {
     const cfg = Cloud.cfg();
-    const connected = Cloud.isConnected();
     const theme = currentTheme();
-    const statusText = {
-      idle: connected ? '연결 정보가 저장되어 있어요' : '아직 연결하지 않았어요',
-      ok: 'GitHub 연결 확인됨',
-      err: state.cloudNote || '연결에 실패했어요',
-      busy: state.cloudNote || '처리 중…'
-    }[state.cloudStatus];
 
     return `<div class="settings-grid">
       <section class="card">
@@ -352,31 +407,9 @@
       </section>
 
       <section class="card">
-        <div class="card-head"><svg class="ico"><use href="#i-cloud"/></svg><h3>클라우드 동기화</h3>
-          <span class="badge ${connected ? 'cloud' : 'gray'}">${connected ? '연결됨' : '미연결'}</span>
-        </div>
-        <p class="desc">GitHub 저장소의 <code>data/tracks.json</code>과 <code>data/media/</code>에 곡을 보관해요. PAT는 이 브라우저에만 저장됩니다.</p>
-        <div class="field-row">
-          <div class="field"><label for="cloudOwner">소유자</label><input class="input" id="cloudOwner" value="${esc(cfg.owner)}" autocomplete="off" spellcheck="false"></div>
-          <div class="field"><label for="cloudRepo">저장소</label><input class="input" id="cloudRepo" value="${esc(cfg.repo)}" autocomplete="off" spellcheck="false"></div>
-        </div>
-        <div class="field"><label for="cloudToken">Personal Access Token (Contents: Read and write)</label>
-          <input class="input" id="cloudToken" type="password" placeholder="ghp_… / github_pat_…" value="${esc(cfg.token)}" autocomplete="off" spellcheck="false">
-          <p class="hint">GitHub → Settings → Developer settings → Fine-grained tokens 에서 이 저장소만 선택해 발급하세요.</p>
-        </div>
-        <div class="status-line" style="margin:4px 0 12px"><span class="status-dot ${state.cloudStatus === 'ok' ? 'ok' : state.cloudStatus === 'err' ? 'err' : ''}"></span><span>${esc(statusText)}</span></div>
-        <div class="card-actions">
-          <button class="btn" data-act="cloud-save">저장</button>
-          <button class="btn" data-act="cloud-test">연결 확인</button>
-          <button class="btn" data-act="cloud-pull">클라우드에서 불러오기</button>
-          <button class="btn primary" data-act="cloud-push-all">로컬 곡 올리기</button>
-        </div>
-      </section>
-
-      <section class="card">
         <div class="card-head"><svg class="ico"><use href="#i-download"/></svg><h3>앱으로 설치</h3></div>
         <p class="desc">폰에서는 ‘홈 화면에 추가’, 윈도우에서는 GitHub Releases의 설치 파일로 같은 앱을 쓸 수 있어요.</p>
-        <div class="kv"><span>버전</span><span>1.0.0</span></div>
+        <div class="kv"><span>버전</span><span>1.1.0</span></div>
         <div class="kv"><span>실행 환경</span><span>${window.SONA_DESKTOP ? '데스크톱 앱' : (window.matchMedia('(display-mode: standalone)').matches ? '설치된 앱(PWA)' : '브라우저')}</span></div>
         <div class="kv"><span>바로가기</span><span>Space 재생 · ←/→ 5초 이동</span></div>
         <div class="card-actions" style="margin-top:14px">
@@ -386,9 +419,8 @@
 
       <section class="card">
         <div class="card-head"><svg class="ico"><use href="#i-folder"/></svg><h3>데이터</h3></div>
-        <p class="desc">로컬 음원은 이 기기의 브라우저 저장소(IndexedDB)에만 있어요. 다른 기기와는 클라우드로만 공유됩니다.</p>
-        <div class="kv"><span>로컬 곡</span><span>${localTracks().length}곡</span></div>
-        <div class="kv"><span>클라우드 곡</span><span>${cloudTracks().length}곡</span></div>
+        <p class="desc">음원은 이 기기의 브라우저 저장소(IndexedDB)에만 있어요. 인터넷에 올리지 않습니다.</p>
+        <div class="kv"><span>내 기기 곡</span><span>${localTracks().length}곡</span></div>
         <div class="kv"><span>저장 공간</span><span id="usageText">계산 중…</span></div>
         <div class="card-actions" style="margin-top:14px">
           <button class="btn danger" data-act="clear-local">로컬 데이터 비우기</button>
@@ -464,6 +496,7 @@
         el.npBg.classList.remove('none');
         el.fpBg.classList.remove('none');
         document.documentElement.style.setProperty('--art-accent', art.accent);
+        if (art.accentRgb) document.documentElement.style.setProperty('--art-accent-rgb', art.accentRgb);
       }
     } else {
       el.npBg.classList.add('none');
@@ -544,6 +577,13 @@
     if (volUse) volUse.setAttribute('href', vol === 0 ? '#i-volume-mute' : '#i-volume');
     paintProgress(Player.currentTime, Player.duration);
     el.fpLyricsToggle.classList.toggle('on', state.fpTab === 'lyrics');
+    const liked = !!state.current && state.likes.has(state.current.id);
+    [el.pbLike, el.fpLike].forEach((b) => {
+      if (!b) return;
+      b.classList.toggle('on', liked);
+      b.setAttribute('aria-pressed', liked ? 'true' : 'false');
+      b.title = liked ? '좋아요 취소' : '좋아요';
+    });
   }
 
   let lastPaint = { cur: -1, dur: -1, pct: -1 };
@@ -1095,10 +1135,10 @@
       <button class="cm-item" data-act="add-pl" data-id="${track.id}"><svg class="ico"><use href="#i-plus"/></svg>플레이리스트에 추가</button>
       ${inPlaylist ? `<button class="cm-item" data-act="remove-from-playlist" data-id="${track.id}"><svg class="ico"><use href="#i-list"/></svg>이 플레이리스트에서 빼기</button>` : ''}
       <div class="cm-sep"></div>
-      <button class="cm-item" data-act="edit" data-id="${track.id}"><svg class="ico"><use href="#i-edit"/></svg>곡 수정</button>
-      ${isCloud
+      <button class="cm-item" data-act="edit" data-id="${track.id}"><svg class="ico"><use href="#i-edit"/></svg>곡 정보 수정</button>
+      ${state.admin ? (isCloud
         ? `<button class="cm-item" data-act="cloud-remove" data-id="${track.id}"><svg class="ico"><use href="#i-cloud"/></svg>클라우드에서 삭제</button>`
-        : `<button class="cm-item" data-act="cloud-push" data-id="${track.id}"><svg class="ico"><use href="#i-upload"/></svg>클라우드로 올리기</button>`}
+        : `<button class="cm-item" data-act="cloud-push" data-id="${track.id}"><svg class="ico"><use href="#i-upload"/></svg>클라우드로 올리기</button>`) : ''}
       <div class="cm-sep"></div>
       <button class="cm-item danger" data-act="delete" data-id="${track.id}"><svg class="ico"><use href="#i-trash"/></svg>삭제</button>`;
     menu.hidden = false;
@@ -1317,6 +1357,82 @@
     return Player.pendingSeek != null ? Player.pendingSeek : Player.currentTime;
   }
 
+  /* =========================================================== 좋아요 */
+  function saveLikes() {
+    SONA.safeStorage.set('sona.likes', JSON.stringify(Array.from(state.likes)));
+  }
+
+  function toggleLike(id) {
+    if (!id) return;
+    const on = state.likes.has(id);
+    if (on) state.likes.delete(id); else state.likes.add(id);
+    saveLikes();
+    renderTransport();
+    if (state.view === 'home') renderContent();
+    SONA.toast(on ? '좋아요를 취소했어요' : '좋아하는 곡에 담았어요', 1800);
+  }
+
+  /* =========================================================== 관리자 게이트 */
+  function openGate() {
+    if (state.admin) { SONA.Admin.open(); return; }
+    el.adminGate.hidden = false;
+    el.adminGate.classList.add('on');
+    el.adminPass.value = '';
+    el.adminPassErr.hidden = true;
+    el.adminGate.querySelector('.gate-card').classList.remove('is-bad');
+    setTimeout(() => { try { el.adminPass.focus({ preventScroll: true }); } catch (e) { el.adminPass.focus(); } }, 70);
+  }
+
+  function closeGate() {
+    el.adminGate.classList.remove('on');
+    el.adminGate.hidden = true;
+    state.taps = 0;
+  }
+
+  function tryGate(evt) {
+    if (evt) evt.preventDefault();
+    const value = (el.adminPass.value || '').trim();
+    if (value === ADMIN_PASSCODE) {
+      closeGate();
+      unlockAdmin();
+      return;
+    }
+    el.adminPass.value = '';
+    el.adminPassErr.hidden = false;
+    const card = el.adminGate.querySelector('.gate-card');
+    if (card) { card.classList.remove('is-bad'); void card.offsetWidth; card.classList.add('is-bad'); }
+    try { el.adminPass.focus({ preventScroll: true }); } catch (e) { el.adminPass.focus(); }
+  }
+
+  function unlockAdmin() {
+    state.admin = true;
+    state.taps = 0;
+    document.body.classList.add('admin-on');
+    SONA.Admin.open();
+  }
+
+  function lockAdmin() {
+    state.admin = false;
+    document.body.classList.remove('admin-on');
+    SONA.Admin.close();
+    render();
+    SONA.toast('관리자 모드를 잠갔어요', 1800);
+  }
+
+  /* 로고 3회 터치(1.5초 안) → 관리자 비밀번호 */
+  let tapCount = 0;
+  let tapTimer = 0;
+  function registerBrandTap() {
+    tapCount += 1;
+    clearTimeout(tapTimer);
+    if (tapCount >= 3) {
+      tapCount = 0;
+      openGate();
+      return;
+    }
+    tapTimer = setTimeout(() => { tapCount = 0; }, 1500);
+  }
+
   /* =========================================================== events */
   function bindEvents() {
     // content delegation
@@ -1468,6 +1584,27 @@
     el.btnTheme.addEventListener('click', () => setTheme(currentTheme() === 'dark' ? 'light' : 'dark'));
     el.btnSettings.addEventListener('click', () => setView('settings'));
 
+    // 좋아요
+    el.pbLike.addEventListener('click', () => { if (state.current) toggleLike(state.current.id); else SONA.toast('재생 중인 곡이 없어요'); });
+    el.fpLike.addEventListener('click', () => { if (state.current) toggleLike(state.current.id); else SONA.toast('재생 중인 곡이 없어요'); });
+
+    // 관리자: 로고 3회 터치 → 비밀번호 (한 번 누르면 홈으로)
+    [el.brandHome, el.tbBrand].forEach((node) => {
+      if (!node) return;
+      node.addEventListener('click', () => {
+        if (state.view !== 'home') setView('home');
+        registerBrandTap();
+      });
+    });
+    el.adminGateForm.addEventListener('submit', tryGate);
+    el.adminGateCancel.addEventListener('click', closeGate);
+    el.adminPass.addEventListener('input', () => {
+      el.adminPass.value = el.adminPass.value.replace(/\D/g, '').slice(0, 4);
+      el.adminPassErr.hidden = true;
+      if (el.adminPass.value.length === 4) setTimeout(() => tryGate(), 80);
+    });
+    el.adminGate.addEventListener('click', (evt) => { if (evt.target === el.adminGate) closeGate(); });
+
     el.fileAny.addEventListener('change', () => importFiles(el.fileAny.files));
     el.fileFolder.addEventListener('change', () => importFiles(el.fileFolder.files));
 
@@ -1574,7 +1711,9 @@
       const tag = (evt.target.tagName || '').toLowerCase();
       const typing = tag === 'input' || tag === 'textarea' || evt.target.isContentEditable;
       if (evt.key === 'Escape') {
-        if (!el.modalRoot.hidden) closeModal();
+        if (!el.adminGate.hidden) closeGate();
+        else if (state.admin && SONA.Admin.isOpen()) SONA.Admin.close();
+        else if (!el.modalRoot.hidden) closeModal();
         else if (!el.contextMenu.hidden) closeMenu();
         else if (state.fullOpen) closeFull();
         else if (!el.npQueue.hidden) el.npQueue.hidden = true;
@@ -1716,6 +1855,17 @@
     el.btnAdd = $('#btnAdd');
     el.btnSettings = $('#btnSettings');
     el.btnTheme = $('#btnTheme');
+    el.brandHome = $('#brandHome');
+    el.brandMark = $('#brandMark');
+    el.tbBrand = $('#tbBrand');
+    el.adminGate = $('#adminGate');
+    el.adminGateForm = $('#adminGateForm');
+    el.adminGateCancel = $('#adminGateCancel');
+    el.adminPass = $('#adminPass');
+    el.adminPassErr = $('#adminPassErr');
+    el.adminPanel = $('#adminPanel');
+    el.pbLike = $('#pbLike');
+    el.fpLike = $('#fpLike');
     el.fileAny = $('#fileAny');
     el.fileFolder = $('#fileFolder');
     el.sidePlaylists = $('#sidePlaylists');
@@ -1800,6 +1950,16 @@
       SONA.toast('저장소를 열지 못했어요. 시크릿 모드에서는 저장이 안 될 수 있어요.', 4000);
     }
 
+    try {
+      const raw = SONA.safeStorage.get('sona.likes', '[]');
+      const arr = JSON.parse(raw || '[]');
+      state.likes = new Set(Array.isArray(arr) ? arr : []);
+    } catch (e) { state.likes = new Set(); }
+
+    // 관리자 모드는 새로 열 때마다 잠김 상태로 시작한다
+    state.admin = false;
+    document.body.classList.remove('admin-on');
+
     Player.init();
     const savedVolume = parseFloat(SONA.safeStorage.get('sona.volume', '0.9'));
     if (!isNaN(savedVolume)) Player.setVolume(savedVolume);
@@ -1858,5 +2018,17 @@
   }
 
   document.addEventListener('DOMContentLoaded', boot);
-  window.SONA_APP = { state, setTheme, setView, render };
+  window.SONA_APP = {
+    state,
+    setTheme,
+    setView,
+    render,
+    openModal,
+    closeModal,
+    openGate,
+    lockAdmin,
+    toggleLike,
+    async syncCloud(silent) { return cloudPull(silent); },
+    async reloadTracks() { state.tracks = await DB.allTracks(); render(); return state.tracks; }
+  };
 })();

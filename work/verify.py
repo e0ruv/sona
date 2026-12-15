@@ -71,13 +71,26 @@ def main():
         check('기본 테마 다크', page.evaluate("document.documentElement.dataset.theme") == 'dark')
         check('스플래시 사라짐', page.evaluate("getComputedStyle(document.querySelector('#splash')).visibility") == 'hidden')
         page.screenshot(path=os.path.join(SHOTS, 'desktop-01-home-empty-dark.png'))
+        check('홈: 시간대 인사 헤더', page.locator('.hh-title').inner_text().strip() != '', page.locator('.hh-title').inner_text())
+        check('홈: 홍보 배너·숫자 통계 박스 제거',
+              page.locator('.hero').count() == 0 and page.locator('.stats').count() == 0)
+        check('홈: 빈 라이브러리 온보딩 드롭존', page.locator('.onboard').count() == 1)
 
         # 로컬 파일 가져오기 (wav + lrc + cover + id3 mp3)
         page.set_input_files('#fileAny', [asset('01 - Midnight Drive.wav'), asset('01 - Midnight Drive.lrc'),
                                           asset('01 - Midnight Drive.png'), asset('02 - Neon Bloom.mp3')])
         page.wait_for_timeout(4500)
+        check('홈: 퀵 픽 카드 2개', page.locator('.qp-card').count() == 2, page.locator('.qp-card').count())
+        check('홈: 정사각 카드 그리드', page.locator('.card-grid .sq-card').count() >= 2, page.locator('.card-grid .sq-card').count())
+        check('홈: 재생 버튼 있는 카드', page.locator('.sq-play').count() >= 2, page.locator('.sq-play').count())
+        page.screenshot(path=os.path.join(SHOTS, 'desktop-01b-home-dark.png'))
+
+        page.locator('.nav-item[data-view="tracks"]').click()
+        page.wait_for_timeout(500)
         rows = page.locator('.track-row').count()
         check('곡 2개 추가됨', rows == 2, rows)
+        check('트랙 리스트: 앨범 열', '앨범' in page.locator('.list-head').inner_text(),
+              page.locator('.list-head').inner_text().replace('\n', ' '))
         titles = page.locator('.t-title').all_inner_texts()
         check('WAV 파일명 → 제목', 'Midnight Drive' in titles, titles)
         check('ID3 제목 파싱', 'Neon Bloom' in titles, titles)
@@ -107,6 +120,33 @@ def main():
           const bg = getComputedStyle(document.querySelector('#npBg')).backgroundImage;
           return bg.startsWith('url("data:image/');
         }"""))
+
+        # 애플뮤직 커버 물리 + 가사 타이포
+        def cover_scale():
+            return page.evaluate("""() => {
+              const m = getComputedStyle(document.querySelector('#npArtWrap')).transform;
+              if (!m || m === 'none') return 1;
+              return parseFloat(m.slice(m.indexOf('(') + 1).split(',')[0]);
+            }""")
+
+        page.wait_for_timeout(700)
+        s_play = cover_scale()
+        check('애플뮤직: 재생 중 커버 scale(1)', abs(s_play - 1) < 0.03, s_play)
+        page.evaluate("() => SONA.Player.pause()")
+        page.wait_for_timeout(800)
+        s_pause = cover_scale()
+        check('애플뮤직: 일시정지 시 커버 scale(0.92)', abs(s_pause - 0.92) < 0.03, s_pause)
+        page.evaluate("() => SONA.Player.play()")
+        page.wait_for_timeout(700)
+        check('가사: 좌측 정렬 · 큰 타이포', page.evaluate("""() => {
+          const cs = getComputedStyle(document.querySelector('#npLyrics .lyric-line'));
+          return cs.textAlign === 'left' && parseFloat(cs.fontSize) >= 19;
+        }"""))
+        check('가사: 현재 줄 글로우', page.evaluate("""() => {
+          const el = document.querySelector('#npLyrics .lyric-line.active');
+          return !!el && getComputedStyle(el).textShadow !== 'none';
+        }"""))
+        check('플레이어 바: 좋아요 버튼', page.locator('#pbLike').count() == 1)
         meta_title = page.evaluate("() => navigator.mediaSession && navigator.mediaSession.metadata ? navigator.mediaSession.metadata.title : null")
         check('Media Session 메타데이터', meta_title == 'Midnight Drive', meta_title)
         page.wait_for_timeout(3500)
@@ -235,19 +275,51 @@ def main():
         # 새로고침 유지
         page.reload(wait_until='networkidle')
         page.wait_for_timeout(900)
+        check('새로고침 후 곡 유지', page.evaluate("() => SONA_APP.state.tracks.length") == 2,
+              page.evaluate("() => SONA_APP.state.tracks.length"))
+        page.click('.nav-item[data-view="tracks"]')
+        page.wait_for_timeout(400)
         persisted = page.locator('.track-row').count()
-        check('새로고침 후 곡 유지', persisted == 2, persisted)
+        check('새로고침 후 목록 2곡', persisted == 2, persisted)
         check('새로고침 후 플레이리스트 유지', page.evaluate("() => document.querySelectorAll('.side-pl').length") == 1)
 
         # 가로 넘침 (데스크톱)
         of = overflow(page)
         check('데스크톱 가로 넘침 없음', of['docW'] <= of['winW'] + 1, of)
 
-        # 설정 화면
+        # 설정 화면 (일반 모드에는 클라우드 업로드/관리 UI 가 없다)
         page.click('#btnSettings')
         page.wait_for_timeout(400)
-        check('설정 화면 렌더', page.locator('#cloudToken').count() == 1)
+        check('설정 화면 렌더', page.locator('.settings-grid').count() == 1)
+        check('일반 모드: 클라우드 카드 숨김', page.locator('#cloudToken').count() == 0)
         page.screenshot(path=os.path.join(SHOTS, 'desktop-04-settings-dark.png'))
+
+        # 좋아요 하트 토글
+        page.click('.nav-item[data-view="tracks"]')
+        page.wait_for_timeout(300)
+        page.locator('.track-row').filter(has_text='Midnight Drive').first.click()
+        page.wait_for_timeout(1200)
+        page.click('#pbLike')
+        page.wait_for_timeout(300)
+        liked = page.evaluate("""() => ({
+          on: document.querySelector('#pbLike').classList.contains('on'),
+          saved: JSON.parse(localStorage.getItem('sona.likes') || '[]'),
+          has: !!SONA_APP.state.current && SONA_APP.state.likes.has(SONA_APP.state.current.id)
+        })""")
+        check('좋아요 하트 켜짐 · 저장', liked['on'] and liked['has'] and len(liked['saved']) == 1, liked)
+        page.click('#pbLike')
+        page.wait_for_timeout(250)
+        check('좋아요 취소', page.evaluate("() => !document.querySelector('#pbLike').classList.contains('on') && SONA_APP.state.likes.size === 0"))
+        page.click('#pbLike')
+        page.wait_for_timeout(200)
+
+        # 일반 모드: 곡 메뉴에 클라우드 업로드가 없다
+        page.locator('.track-row').filter(has_text='Midnight Drive').first.locator('.t-more').click(force=True)
+        page.wait_for_timeout(300)
+        check('일반 모드: 클라우드 업로드 메뉴 숨김', page.locator('[data-act="cloud-push"]').count() == 0,
+              page.locator('#contextMenu').inner_text().replace('\n', ' ')[:120])
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(200)
 
         # 라이트 모드
         page.click('#btnTheme')
@@ -255,6 +327,9 @@ def main():
         check('라이트 모드 전환', page.evaluate("document.documentElement.dataset.theme") == 'light')
         check('라이트 모드 저장', page.evaluate("localStorage.getItem('sona.theme')") == 'light')
         page.screenshot(path=os.path.join(SHOTS, 'desktop-05-settings-light.png'))
+        page.click('.nav-item[data-view="home"]')
+        page.wait_for_timeout(500)
+        page.screenshot(path=os.path.join(SHOTS, 'desktop-05b-home-light.png'))
         page.click('.nav-item[data-view="tracks"]')
         page.wait_for_timeout(500)
         page.screenshot(path=os.path.join(SHOTS, 'desktop-06-list-light.png'))
@@ -277,6 +352,117 @@ def main():
         page.screenshot(path=os.path.join(SHOTS, 'desktop-10-full-lyrics-dark.png'))
         page.click('#fpClose')
         page.wait_for_timeout(300)
+
+        # ─────────────────────────────── 관리자 (로고 3회 터치 → 비밀번호 6160)
+        page.click('.nav-item[data-view="home"]')
+        page.wait_for_timeout(400)
+        check('관리자: 처음엔 잠김', page.evaluate("() => SONA_APP.state.admin === false")
+              and page.locator('#adminPanel.open').count() == 0)
+
+        brand = page.locator('#brandMark')
+        for _ in range(3):
+            brand.click()
+            page.wait_for_timeout(90)
+        page.wait_for_timeout(250)
+        check('로고 3회 터치 → 비밀번호 창', page.locator('#adminGate').is_visible())
+        page.screenshot(path=os.path.join(SHOTS, 'desktop-12-admin-gate-dark.png'))
+
+        page.fill('#adminPass', '0000')
+        page.wait_for_timeout(400)
+        check('틀린 비밀번호 거부', page.locator('#adminPassErr').is_visible()
+              and page.locator('#adminPanel.open').count() == 0
+              and page.evaluate("() => SONA_APP.state.admin === false"))
+        check('틀린 뒤에도 비밀번호 창 유지', page.locator('#adminGate').is_visible())
+
+        page.fill('#adminPass', '6160')
+        page.wait_for_timeout(700)
+        check('비밀번호 6160 → 관리자 창 열림', page.locator('#adminPanel.open').count() == 1
+              and page.locator('#adminGate').is_hidden()
+              and page.evaluate("() => SONA_APP.state.admin === true"))
+        check('관리자 창: GitHub 연결 · 새 곡 올리기 · 곡 관리',
+              page.locator('#adToken').count() == 1
+              and page.locator('#adAudioFile').count() == 1
+              and page.locator('[data-ad="upload"]').count() == 1
+              and page.locator('[data-ad="pull"]').count() == 1)
+        page.screenshot(path=os.path.join(SHOTS, 'desktop-13-admin-dark.png'))
+
+        # 관리자: 새 곡 올리기 검증 (음원 없이)
+        page.click('[data-ad="upload"]')
+        page.wait_for_timeout(300)
+        check('관리자: 음원 없이 올리기 거부', '음원 파일' in page.locator('#adStatus').inner_text(),
+              page.locator('#adStatus').inner_text())
+
+        # 관리자: 클라우드 곡 수정/삭제 배선 (실제 GitHub 대신 스텁 — 저장소는 건드리지 않는다)
+        page.evaluate("""() => {
+          window.__cloudStub = { tracks: [
+            { id: 'demo1', title: 'Cloud Demo', artist: 'SONA Cloud', album: '', duration: 200,
+              lrc: '[00:01.00]클라우드 가사', audio: 'data/media/demo.mp3', addedAt: Date.now() }
+          ], pushed: [] };
+          SONA.Cloud.isConnected = () => true;
+          SONA.Cloud.pull = async () => window.__cloudStub.tracks.map((e) => ({
+            id: 'cloud_' + e.id, cloudId: e.id, source: 'cloud', title: e.title, artist: e.artist,
+            album: e.album || '', duration: e.duration || 0, lrc: e.lrc || '',
+            audioUrl: 'https://raw.githubusercontent.com/e0ruv/sona/main/' + e.audio, coverUrl: null,
+            fileName: 'demo.mp3', path: e.audio, createdAt: e.addedAt
+          }));
+          SONA.Cloud.pushTrack = async (t) => {
+            window.__cloudStub.pushed.push(t.title);
+            const e = window.__cloudStub.tracks[0];
+            if (e) { e.title = t.title; e.artist = t.artist; e.lrc = t.lrc; }
+            return { cloudId: 'demo1', title: t.title, path: 'data/media/demo.mp3' };
+          };
+          SONA.Cloud.remove = async () => { window.__cloudStub.tracks = []; return 0; };
+        }""")
+        page.click('[data-ad="pull"]')
+        page.wait_for_timeout(900)
+        check('관리자: 클라우드 곡 목록 렌더', page.locator('.ad-list .ad-row').count() >= 1
+              and 'Cloud Demo' in page.locator('#adminPanel').inner_text())
+        check('관리자: 내 기기 곡 올리기 목록', page.locator('[data-ad="push"]').count() >= 1,
+              page.locator('[data-ad="push"]').count())
+        page.click('[data-ad="edit"]')
+        page.wait_for_timeout(400)
+        page.fill('#adEditTitle', 'Cloud Demo (수정)')
+        page.click('#adEditSave')
+        page.wait_for_timeout(1100)
+        check('관리자: 클라우드 곡 수정 저장', page.evaluate("() => window.__cloudStub.pushed.indexOf('Cloud Demo (수정)') >= 0"))
+        check('관리자: 수정 결과가 목록에 반영', 'Cloud Demo (수정)' in page.locator('#adminPanel').inner_text())
+        page.click('[data-ad="del"]')
+        page.wait_for_timeout(400)
+        page.click('#adConfirmYes')
+        page.wait_for_timeout(1100)
+        check('관리자: 클라우드 곡 삭제', page.evaluate("() => window.__cloudStub.tracks.length === 0"))
+        page.screenshot(path=os.path.join(SHOTS, 'desktop-13b-admin-cloud-dark.png'))
+
+        # 관리자 모드에서만 곡 메뉴에 클라우드 업로드가 보인다
+        page.click('[data-ad="close"]')
+        page.wait_for_timeout(400)
+        page.click('.nav-item[data-view="tracks"]')
+        page.wait_for_timeout(400)
+        page.locator('.track-row').filter(has_text='Midnight Drive').first.locator('.t-more').click(force=True)
+        page.wait_for_timeout(300)
+        check('관리자 모드: 곡 메뉴에 클라우드로 올리기', page.locator('[data-act="cloud-push"]').count() == 1,
+              page.locator('#contextMenu').inner_text().replace('\n', ' ')[:120])
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(250)
+
+        # 관리자 잠금
+        for _ in range(3):
+            brand.click()
+            page.wait_for_timeout(90)
+        page.wait_for_timeout(300)
+        check('잠금 전 재진입은 비밀번호 없이', page.locator('#adminPanel.open').count() == 1)
+        page.click('[data-ad="lock"]')
+        page.wait_for_timeout(500)
+        check('관리자 잠금', page.evaluate("() => SONA_APP.state.admin === false")
+              and page.locator('#adminPanel.open').count() == 0)
+        page.click('.nav-item[data-view="tracks"]')
+        page.wait_for_timeout(400)
+        page.locator('.track-row').filter(has_text='Midnight Drive').first.locator('.t-more').click(force=True)
+        page.wait_for_timeout(300)
+        check('잠근 뒤엔 클라우드 메뉴 숨김', page.locator('[data-act="cloud-push"]').count() == 0)
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(200)
+
         check('콘솔 에러 없음 (데스크톱)', len(console_errors) == 0, console_errors[:4])
         ctx.close()
 
@@ -294,6 +480,11 @@ def main():
         mp.set_input_files('#fileAny', [asset('01 - Midnight Drive.wav'), asset('01 - Midnight Drive.lrc'),
                                         asset('01 - Midnight Drive.png'), asset('02 - Neon Bloom.mp3')])
         mp.wait_for_timeout(4500)
+        check('모바일 홈: 퀵 픽 카드', mp.locator('.qp-card').count() == 2, mp.locator('.qp-card').count())
+        check('모바일 상단 로고(3회 터치 대상) 노출', mp.locator('#tbBrand').is_visible())
+        mp.screenshot(path=os.path.join(SHOTS, 'mobile-01b-home-dark.png'))
+        mp.tap('.tab[data-view="tracks"]')
+        mp.wait_for_timeout(500)
         check('모바일 곡 추가', mp.locator('.track-row').count() == 2, mp.locator('.track-row').count())
         check('모바일 미니플레이어 숨김(재생 전)', mp.locator('#miniplayer').is_hidden())
         mp.screenshot(path=os.path.join(SHOTS, 'mobile-02-list-dark.png'))
@@ -325,6 +516,11 @@ def main():
         mp.tap('#btnTheme')
         mp.wait_for_timeout(500)
         mp.screenshot(path=os.path.join(SHOTS, 'mobile-07-list-light.png'))
+        mp.tap('.tab[data-view="home"]')
+        mp.wait_for_timeout(500)
+        mp.screenshot(path=os.path.join(SHOTS, 'mobile-07b-home-light.png'))
+        mp.tap('.tab[data-view="tracks"]')
+        mp.wait_for_timeout(400)
         mp.tap('#mpOpen')
         mp.wait_for_timeout(900)
         mp.screenshot(path=os.path.join(SHOTS, 'mobile-08-full-light.png'))
@@ -356,6 +552,8 @@ def main():
           SONA_APP.render();
         }""")
         cp.wait_for_timeout(500)
+        cp.click('.nav-item[data-view="tracks"]')
+        cp.wait_for_timeout(400)
         check('클라우드 배지 렌더', cp.locator('.badge.cloud').count() >= 1)
         cp.click('[data-filter="cloud"]')
         cp.wait_for_timeout(400)

@@ -1,9 +1,9 @@
 {
   "name": "sona",
   "productName": "SONA",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "SONA — 내 음악을 가장 아름답게 듣는 개인 뮤직 플레이어 (web · PWA · Windows)",
+  "description": "SONA — Spotify × Apple Music 스타일 개인 뮤직 플레이어 (web · PWA · Windows)",
   "author": {
     "name": "enp",
     "email": "enp7@users.noreply.github.com"
@@ -42,8 +42,18 @@
     "win": {
       "icon": "electron/build/icon.ico",
       "target": [
-        { "target": "portable", "arch": ["x64"] },
-        { "target": "nsis", "arch": ["x64"] }
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ]
     },
     "portable": {

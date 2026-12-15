@@ -82,6 +82,7 @@
       ctx.drawImage(img, (SIZE - dw) / 2, (SIZE - dh) / 2, dw, dh);
       let dataUrl = '';
       let accent = 'rgb(120, 104, 220)';
+      let accentRgb = '120,104,220';
       try {
         const imgData = ctx.getImageData(0, 0, SIZE, SIZE);
         const blurred = blur3(imgData.data, SIZE, SIZE);
@@ -93,7 +94,13 @@
             r += blurred[p]; g += blurred[p + 1]; b += blurred[p + 2]; n++;
           }
         }
-        if (n) accent = 'rgb(' + Math.round(r / n) + ',' + Math.round(g / n) + ',' + Math.round(b / n) + ')';
+        if (n) {
+          const ar = Math.round(r / n);
+          const ag = Math.round(g / n);
+          const ab = Math.round(b / n);
+          accent = 'rgb(' + ar + ',' + ag + ',' + ab + ')';
+          accentRgb = ar + ',' + ag + ',' + ab;
+        }
         const out = ctx.createImageData(SIZE, SIZE);
         out.data.set(blurred);
         ctx.putImageData(out, 0, 0);
@@ -103,7 +110,7 @@
         // 캔버스가 오염된 경우(외부 이미지 CORS) 원본을 낮은 해상도로만 사용
         dataUrl = canvas.toDataURL('image/webp', 0.7);
       }
-      return { blur: dataUrl, accent };
+      return { blur: dataUrl, accent, accentRgb };
     })().catch(() => null);
     cache.set(url, promise);
     return promise;

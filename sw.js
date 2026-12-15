@@ -4,7 +4,7 @@
      항상 네트워크로만 간다 — 오래된 목록이나 잘린 음원이 캐시에 남지 않도록.
    · 문서는 network-first: 새로 배포한 화면이 바로 보이고, 오프라인일 때만 캐시가 답한다. */
 
-const CACHE = 'sona-shell-v1';
+const CACHE = 'sona-shell-v2';
 const CORE = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const CORE = [
   './js/art.js',
   './js/player.js',
   './js/app.js',
+  './js/admin.js',
   './manifest.webmanifest',
   './fonts/PretendardVariable.woff2',
   './icons/icon-192.png',

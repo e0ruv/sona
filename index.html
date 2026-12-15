@@ -79,13 +79,13 @@
 
   <!-- ───────────────────────────── sidebar (desktop) ───────────────────────── -->
   <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <img class="brand-mark" src="./icons/mark-96.png" alt="" width="40" height="40">
-      <div class="brand-text">
+    <button class="brand" id="brandHome" type="button" aria-label="SONA 홈">
+      <img class="brand-mark" id="brandMark" src="./icons/mark-96.png" alt="" width="40" height="40">
+      <span class="brand-text">
         <span class="brand-name">SONA</span>
         <span class="brand-sub">personal player</span>
-      </div>
-    </div>
+      </span>
+    </button>
 
     <nav class="nav" id="nav" aria-label="주 메뉴">
       <button class="nav-item" data-view="home"><svg class="ico"><use href="#i-home"/></svg><span>홈</span></button>
@@ -114,6 +114,9 @@
   <!-- ───────────────────────────── main ────────────────────────────────────── -->
   <main class="main" id="main">
     <header class="topbar">
+      <button class="tb-brand" id="tbBrand" type="button" aria-label="SONA 홈">
+        <img src="./icons/mark-96.png" alt="" width="28" height="28"><span>SONA</span>
+      </button>
       <div class="tb-title">
         <h1 id="viewTitle">홈</h1>
         <p id="viewSub">내 음악을 한곳에서</p>
@@ -176,6 +179,7 @@
         <div class="pb-title" id="pbTitle">재생할 곡을 선택하세요</div>
         <div class="pb-artist" id="pbArtist">SONA</div>
       </div>
+      <button class="pb-like" id="pbLike" type="button" aria-label="좋아요" title="좋아요"><svg class="ico"><use href="#i-heart"/></svg></button>
     </div>
 
     <div class="pb-center">
@@ -254,6 +258,7 @@
             <h2 class="fp-title" id="fpTitle">재생할 곡을 선택하세요</h2>
             <p class="fp-artist" id="fpArtist"></p>
           </div>
+          <button class="fp-btn fp-like" id="fpLike" type="button" aria-label="좋아요"><svg class="ico"><use href="#i-heart"/></svg></button>
           <button class="fp-btn fp-lyrics-toggle" id="fpLyricsToggle" aria-label="가사 보기"><svg class="ico"><use href="#i-lyrics"/></svg></button>
         </div>
         <div class="fp-progress">
@@ -277,6 +282,22 @@
     </div>
   </section>
 
+  <!-- ───────────────────────────── 관리자 (로고 3회 터치 → 비밀번호) ──────── -->
+  <div class="gate" id="adminGate" hidden>
+    <form class="gate-card" id="adminGateForm" novalidate>
+      <img class="gate-mark" src="./icons/mark-96.png" alt="" width="56" height="56">
+      <h3>관리자</h3>
+      <p>비밀번호 4자리를 입력하세요</p>
+      <input class="input gate-input" id="adminPass" type="password" inputmode="numeric" maxlength="4"
+             autocomplete="off" spellcheck="false" placeholder="••••" aria-label="관리자 비밀번호">
+      <p class="gate-err" id="adminPassErr" hidden>비밀번호가 맞지 않아요</p>
+      <button class="btn primary block" type="submit">들어가기</button>
+      <button class="gate-cancel" id="adminGateCancel" type="button">닫기</button>
+    </form>
+  </div>
+
+  <section class="adminpanel" id="adminPanel" aria-hidden="true" aria-label="관리자"></section>
+
   <!-- ───────────────────────────── overlays ────────────────────────────────── -->
   <div class="dropzone" id="dropzone"><div class="dz-inner"><svg class="ico"><use href="#i-upload"/></svg><strong>여기에 놓으면 바로 추가돼요</strong><span>음악 · LRC 가사 · 커버 · 영상(mp4)</span></div></div>
   <div class="context-menu" id="contextMenu" hidden></div>
@@ -296,5 +317,6 @@
 <script src="./js/art.js"></script>
 <script src="./js/player.js"></script>
 <script src="./js/app.js"></script>
+<script src="./js/admin.js"></script>
 </body>
 </html>
