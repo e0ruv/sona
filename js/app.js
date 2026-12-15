@@ -500,8 +500,11 @@
       });
       const active = items[idx];
       if (active && box.offsetParent !== null) {
-        const top = active.offsetTop - box.clientHeight * 0.42 + active.offsetHeight / 2;
-        box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        // offsetTop 은 스크롤 컨테이너 기준이 아닐 수 있어 rect 로 계산한다
+        const boxRect = box.getBoundingClientRect();
+        const lineRect = active.getBoundingClientRect();
+        const delta = (lineRect.top - boxRect.top) - box.clientHeight * 0.42 + lineRect.height / 2;
+        box.scrollTo({ top: Math.max(0, box.scrollTop + delta), behavior: 'smooth' });
       }
     });
   }
@@ -1080,12 +1083,17 @@
     const track = byId(trackId);
     if (!track) return;
     const isCloud = track.source === 'cloud';
+    const inPlaylist = state.view === 'playlist' && (() => {
+      const pl = playlistById(state.playlistId);
+      return !!(pl && pl.trackIds.indexOf(track.id) >= 0);
+    })();
     const menu = el.contextMenu;
     menu.innerHTML = `
       <div class="cm-label">${esc(track.title)}</div>
       <button class="cm-item" data-act="play" data-id="${track.id}"><svg class="ico"><use href="#i-play"/></svg>재생</button>
       <button class="cm-item" data-act="play-next" data-id="${track.id}"><svg class="ico"><use href="#i-queue"/></svg>다음에 재생</button>
       <button class="cm-item" data-act="add-pl" data-id="${track.id}"><svg class="ico"><use href="#i-plus"/></svg>플레이리스트에 추가</button>
+      ${inPlaylist ? `<button class="cm-item" data-act="remove-from-playlist" data-id="${track.id}"><svg class="ico"><use href="#i-list"/></svg>이 플레이리스트에서 빼기</button>` : ''}
       <div class="cm-sep"></div>
       <button class="cm-item" data-act="edit" data-id="${track.id}"><svg class="ico"><use href="#i-edit"/></svg>곡 수정</button>
       ${isCloud
@@ -1247,6 +1255,17 @@
     render();
     SONA.toast('플레이리스트를 만들었어요');
     return pl;
+  }
+
+  async function removeFromPlaylist(trackId) {
+    const pl = playlistById(state.playlistId);
+    if (!pl) return;
+    const i = pl.trackIds.indexOf(trackId);
+    if (i < 0) return;
+    pl.trackIds.splice(i, 1);
+    await DB.putPlaylist(pl);
+    render();
+    SONA.toast('플레이리스트에서 뺐어요');
   }
 
   async function addToPlaylist(plId, trackId) {
@@ -1538,6 +1557,7 @@
         const t = byId(id);
         if (t) { Player.enqueue(t, 'next'); SONA.toast('다음 곡으로 넣었어요'); }
       } else if (act === 'add-pl') promptPlaylist(id);
+      else if (act === 'remove-from-playlist') removeFromPlaylist(id);
       else if (act === 'edit') openTrackEditor(byId(id));
       else if (act === 'delete') deleteTrack(id);
       else if (act === 'cloud-push') cloudPushOne(id);

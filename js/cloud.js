@@ -48,13 +48,15 @@
 
   async function gh(path, options) {
     const c = cfg();
-    if (!c.token) throw new Error('GitHub 토큰이 없어요. 설정에서 PAT를 넣어 주세요.');
     const opt = options || {};
+    const method = opt.method || 'GET';
     const headers = {
-      Authorization: 'Bearer ' + c.token,
       Accept: opt.raw ? 'application/vnd.github.raw' : 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28'
     };
+    // 읽기는 공개 저장소면 토큰 없이도 가능 (새 기기에서 목록만 먼저 보는 용도)
+    if (c.token) headers.Authorization = 'Bearer ' + c.token;
+    else if (method !== 'GET') throw new Error('GitHub 토큰이 없어요. 설정에서 PAT를 넣어 주세요.');
     const res = await fetch(API + path, {
       method: opt.method || 'GET',
       headers,

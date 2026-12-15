@@ -107,6 +107,8 @@ def main():
           const bg = getComputedStyle(document.querySelector('#npBg')).backgroundImage;
           return bg.startsWith('url("data:image/');
         }"""))
+        meta_title = page.evaluate("() => navigator.mediaSession && navigator.mediaSession.metadata ? navigator.mediaSession.metadata.title : null")
+        check('Media Session 메타데이터', meta_title == 'Midnight Drive', meta_title)
         page.wait_for_timeout(3500)
         active = page.evaluate("""() => {
           const el = document.querySelector('#npLyrics .lyric-line.active');
@@ -169,6 +171,13 @@ def main():
         page.wait_for_timeout(500)
         check('플레이리스트에 곡 담김', page.locator('.track-row').count() == 1, page.locator('.track-row').count())
         page.screenshot(path=os.path.join(SHOTS, 'desktop-03b-playlist-dark.png'))
+        page.locator('.track-row').first.locator('.t-more').click(force=True)
+        page.wait_for_timeout(320)
+        check('플레이리스트에서 빼기 메뉴', page.locator('[data-act="remove-from-playlist"]').count() == 1)
+        page.click('[data-act="remove-from-playlist"]')
+        page.wait_for_timeout(520)
+        check('플레이리스트에서 곡 빠짐', page.locator('.track-row').count() == 0, page.locator('.track-row').count())
+        page.screenshot(path=os.path.join(SHOTS, 'desktop-03b2-playlist-empty.png'))
         page.click('.nav-item[data-view="tracks"]')
         page.wait_for_timeout(400)
 

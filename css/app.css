@@ -1164,3 +1164,13 @@ html[data-theme="light"] .fp-veil {
   background: linear-gradient(180deg, rgba(248, 250, 253, .3) 0%, rgba(246, 248, 252, .66) 36%, rgba(242, 245, 250, .92) 68%, #eef1f6 100%);
 }
 html[data-theme="light"] .seg button.on { color: #3a3f4a; }
+/* 가사 첫 줄도 패널 가운데에 오도록 위아래 여백 확보 */
+.np-lyrics { padding: 34% 2px 44%; }
+html[data-theme="light"] .np-lyrics { padding: 34% 2px 44%; }
+/* 지금 재생 패널: 커버를 조금 줄여 가사 공간 확보 */
+.np-artwrap { width: 100%; max-width: 300px; margin: 0 auto; }
+.np-meta { padding: 14px 2px 8px; }
+@media (max-height: 820px) {
+  .np-artwrap { max-width: 252px; }
+}
+.np-lyrics { padding: 30% 2px 40%; }

@@ -22,6 +22,7 @@
 - 설정에서 저장소(`e0ruv/sona`)와 **Fine-grained PAT**(`Contents: Read and write`)를 넣으면
   `data/tracks.json`(곡 목록)과 `data/media/`(음원·커버·영상)를 GitHub에 보관합니다.
 - 곡 하나당 **60MB** 까지 업로드할 수 있고, 올린 곡은 폰·PC 어디서든 같은 목록으로 재생됩니다.
+- 저장소가 공개라면 **목록 읽기(불러오기)는 PAT 없이도** 됩니다. 올리기·삭제에는 PAT가 필요합니다.
 - 각 곡에 `로컬` / `클라우드` 배지가 붙고, 상단 필터(`전체`·`로컬`·`클라우드`)로 나눠 볼 수 있습니다.
 
 ### 3. 플레이어
@@ -68,7 +69,8 @@ electron/preload.js        contextBridge (데스크톱 여부만 노출)
 electron/build/icon.ico    윈도우 아이콘
 electron/build-exe.yml     GitHub Actions 워크플로우 참고본
 package.json               electron-builder 설정 (portable + NSIS)
-work/verify.py             Playwright 검증 (54개 체크 + 스크린샷)
+work/verify.py             Playwright 검증 (57개 체크 + 스크린샷)
+work/verify_cloud.py       GitHub API 목(mock) 기반 동기화 검증 (15개 체크)
 work/check_static.py       JS/YAML/JSON/HTML 정적 검사
 work/test-assets/          테스트용 WAV·MP3·LRC·커버·MP4
 ```
@@ -144,8 +146,10 @@ Releases 에 `SONA-Setup-1.0.0.exe` · `SONA-Portable-1.0.0.exe` 를 올립니�
 ## 검증
 
 ```bash
-PLAYWRIGHT_BROWSERS_PATH=... python3 work/verify.py     # 54 checks
-PLAYWRIGHT_BROWSERS_PATH=... python3 work/check_static.py
+python3 work/make_test_assets.py                        # 테스트 자산 생성(ffmpeg)
+PLAYWRIGHT_BROWSERS_PATH=... python3 work/verify.py      # 57 checks
+PLAYWRIGHT_BROWSERS_PATH=... python3 work/verify_cloud.py  # 15 checks (mock GitHub API)
+PLAYWRIGHT_BROWSERS_PATH=... python3 work/check_static.py  # JS/YAML/JSON/HTML
 ```
 
 - 데스크톱 1440×900 / 모바일 390×844, 다크·라이트 모두 스크린샷: `work/shots/`
