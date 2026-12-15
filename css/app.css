@@ -1177,3 +1177,7 @@ html[data-theme="light"] .np-lyrics { padding: 34% 2px 44%; }
 html[data-theme="light"] .np-bg { opacity: .3; }
 html[data-theme="light"] .lyric-line { color: rgba(12, 16, 24, .42); }
 html[data-theme="light"] .lyric-line.past { color: rgba(12, 16, 24, .3); }
+/* 히어로는 항상 어두운 카드라서 라이트 모드에서도 흰 글자 */
+.hero h2, .hero h2 em { color: #fff; }
+.hero .hero-eyebrow { color: rgba(255, 255, 255, .55); }
+.hero p { color: rgba(255, 255, 255, .62); }
