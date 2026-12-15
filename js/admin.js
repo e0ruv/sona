@@ -516,6 +516,7 @@
     admin.open = true;
     host.classList.add('open');
     host.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('admin-open');
     render();
     if (Cloud.isConnected()) loadCloudList(true).then(() => { if (admin.open) { render(); setStatus('목록을 새로고침했어요', 'ok'); } });
   }
@@ -526,6 +527,7 @@
     if (!host) return;
     host.classList.remove('open');
     host.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('admin-open');
   }
 
   function isOpen() { return admin.open; }

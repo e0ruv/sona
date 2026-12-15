@@ -1508,7 +1508,7 @@ body.is-playing .fp-artwrap {
 .ad-status.ok { color: #9df3e2; }
 .ad-status.err { color: #ff9aa4; }
 .ad-err { color: #ff9aa4; }
-body.admin-on .tabbar, body.admin-on .miniplayer { z-index: 97; }
+body.admin-open .tabbar, body.admin-open .miniplayer { display: none !important; }
 
 /* ---------------------------------------------------------------- 라이트 모드 보정 */
 html[data-theme="light"] { --bg: #f2f5fa; --bg-2: #e9eef6; --violet: #6b57f5; --mint: #0fb394; }
@@ -1605,6 +1605,7 @@ html[data-theme="light"] .ad-status { background: rgba(255, 255, 255, .7); }
   .ad-grid { grid-template-columns: 1fr; gap: 12px; }
   .ad-wide { grid-column: auto; }
   .ad-row { grid-template-columns: 34px minmax(0, 1fr) auto auto; gap: 8px; }
+  .ad-card .field-row { grid-template-columns: 1fr; }
   .ad-cover { width: 34px; height: 34px; }
   .ad-title h2 { font-size: 19px; }
   .ad-tools { margin-left: auto; }
