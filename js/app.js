@@ -62,6 +62,11 @@
     return list;
   }
 
+  /* 지금 목록에 있는 곡 중 다운로드된 것 (저장소에서 사라진 곡의 기록은 세지 않는다) */
+  function downloadCount() {
+    return state.tracks.filter((t) => Offline.has(t.id)).length;
+  }
+
   function currentList() {
     if (state.view === 'playlist') return playlistTracks(playlistById(state.playlistId));
     if (state.view === 'downloads') return downloadedTracks();
@@ -113,7 +118,7 @@
     $$('.nav-item[data-view]', el.sidebar).forEach((b) => b.classList.toggle('on', b.dataset.view === viewKey));
     $$('.tab', el.tabbar).forEach((b) => b.classList.toggle('on', b.dataset.view === viewKey));
 
-    const counts = { all: state.tracks.length, downloads: Offline.count(), playlists: state.playlists.length };
+    const counts = { all: state.tracks.length, downloads: downloadCount(), playlists: state.playlists.length };
     $$('[data-count]').forEach((n) => { n.textContent = String(counts[n.dataset.count] || 0); });
 
     const meta = state.view === 'playlist'
@@ -273,7 +278,7 @@
 
   function viewDownloads() {
     const list = downloadedTracks();
-    const bytes = Offline.bytesTotal();
+    const bytes = list.reduce((acc, t) => acc + ((Offline.record(t.id) || {}).bytes || 0), 0);
     const note = `<div class="am-note">
       <svg class="ico"><use href="#i-cloud-download"/></svg>
       <span>이 기기에 저장된 곡이에요. 오프라인에서도 그대로 재생돼요.</span>
@@ -369,7 +374,7 @@
   function viewSettings() {
     const cfg = Cloud.cfg();
     const theme = currentTheme();
-    const dl = Offline.count();
+    const dl = downloadCount();
 
     return `<div class="settings-grid">
       <section class="card">
@@ -385,7 +390,8 @@
         <div class="card-head"><svg class="ico"><use href="#i-download"/></svg><h3>오프라인 저장</h3><span class="badge gray">${dl}곡</span></div>
         <p class="desc">곡을 다운로드하면 이 기기에 저장되어 네트워크가 없어도 재생돼요.</p>
         <div class="kv"><span>다운로드된 곡</span><span>${dl}곡</span></div>
-        <div class="kv"><span>사용 공간</span><span id="usageText">계산 중…</span></div>
+        <div class="kv"><span>다운로드 용량</span><span>${SONA.formatBytes(Offline.bytesTotal())}</span></div>
+        <div class="kv"><span>이 기기 저장 공간</span><span id="usageText">계산 중…</span></div>
       </section>
 
       <section class="card">
