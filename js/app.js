@@ -397,7 +397,7 @@
       <section class="card">
         <div class="card-head"><svg class="ico"><use href="#i-download"/></svg><h3>앱으로 설치</h3></div>
         <p class="desc">폰에서는 ‘홈 화면에 추가’, 윈도우에서는 GitHub Releases의 설치 파일로 같은 앱을 쓸 수 있어요.</p>
-        <div class="kv"><span>버전</span><span>1.2.0</span></div>
+        <div class="kv"><span>버전</span><span>1.3.0</span></div>
         <div class="kv"><span>실행 환경</span><span>${window.SONA_DESKTOP ? '데스크톱 앱' : (window.matchMedia('(display-mode: standalone)').matches ? '설치된 앱(PWA)' : '브라우저')}</span></div>
         <div class="kv"><span>바로가기</span><span>Space 재생 · ←/→ 5초 이동</span></div>
         <div class="card-actions" style="margin-top:14px">

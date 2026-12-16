@@ -23,6 +23,7 @@
 - `다운로드 삭제`로 이 기기에서만 지울 수 있습니다. 저장소의 곡은 그대로 남습니다.
 
 ### 3. 애플뮤직 감성
+- **애플 시스템 폰트**: 외부 웹폰트 없이 기기에 있는 SF Pro 와 Apple SD Gothic Neo 를 그대로 씁니다(본문·UI `SF Pro Text` 우선, 제목·곡명·가사 `SF Pro Display` 우선). 재생 시간·숫자는 `tabular-nums` 로 폭을 고정합니다.
 - **리퀴드 글래스**: 사이드바·플레이어 바·미니플레이어·탭바에 `blur(32px) saturate(180%)` 유리 질감 + 얇은 상단 하이라이트.
 - **홈**: 시간대 인사 + `최근 추가된 음악` 큰 스퀘어클 카드 가로 스크롤, `좋아하는 곡`·`다운로드됨`·`플레이리스트` 카드 그리드(2줄 캡션, 호버 시 유리 재생 버튼).
 - **지금 재생 · 전체화면**: 앨범 커버에서 뽑은 주조색으로 움직이는 **앰비언트 오로라** 배경(640px 블러 위 2~3개 컬러 글로우, `transform`만 사용), 스퀘어클 아트(16px)가 일시정지 `scale(0.90)` → 재생 `scale(1)`로 탄력 있게 커지며 커버 색 그림자.
@@ -63,9 +64,8 @@ js/player.js               <audio> 재생 엔진 (큐·셔플·반복·Media Ses
 js/app.js                  화면 렌더 · 재생 · 다운로드 · 모달 · 좋아요 · 관리자 게이트
 js/admin.js                관리자 (GitHub 연결 · 곡 올리기 · 올라온 곡 관리)
 manifest.webmanifest       PWA 매니페스트
-sw.js                      서비스 워커 (sona-shell-v3, /data/·API·음원은 네트워크 전용)
+sw.js                      서비스 워커 (sona-shell-v4, /data/·API·음원은 네트워크 전용)
 icons/                     로고에서 파생한 PNG 아이콘 일체 (192/512/maskable/180/32/48/64/1024)
-fonts/PretendardVariable.woff2
 data/tracks.json           올라온 곡 목록 (관리자 창이 갱신)
 data/media/                올라온 음원·커버·영상 (관리자 창이 업로드)
 electron/main.js           Electron 메인 (sona:// 커스텀 스킴으로 앱 서빙)
@@ -91,7 +91,7 @@ python3 -m http.server 8080
 # 윈도우 앱 (Node 20+)
 npm install
 npm start          # 개발 실행
-npm run dist       # dist/SONA-Setup-1.2.0.exe, dist/SONA-Portable-1.2.0.exe
+npm run dist       # dist/SONA-Setup-1.3.0.exe, dist/SONA-Portable-1.3.0.exe
 ```
 
 > Electron 은 `file://` 대신 `sona://app/index.html` 로 앱을 서빙합니다.
@@ -107,7 +107,7 @@ npm run dist       # dist/SONA-Setup-1.2.0.exe, dist/SONA-Portable-1.2.0.exe
 
 ### 윈도우 `.exe` 자동 빌드
 `.github/workflows/build-exe.yml` 이 있어야 Actions 가 돕니다. `main` 에 푸시할 때마다
-`windows-latest` 에서 빌드해 Releases 에 `SONA-Setup-1.2.0.exe` · `SONA-Portable-1.2.0.exe` 를 올립니다.
+`windows-latest` 에서 빌드해 Releases 에 `SONA-Setup-1.3.0.exe` · `SONA-Portable-1.3.0.exe` 를 올립니다.
 
 ---
 

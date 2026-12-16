@@ -506,7 +506,7 @@ def main():
         page.click('#btnSettings')
         page.wait_for_timeout(500)
         check('설정 화면 렌더', page.locator('.settings-grid').count() == 1)
-        check('설정: 버전 1.2.0', '1.2.0' in page.locator('#content').inner_text())
+        check('설정: 버전 1.3.0', '1.3.0' in page.locator('#content').inner_text())
         check('설정: 클라우드 토큰 입력 없음(관리자 전용)', page.locator('#cloudToken').count() == 0)
         page.screenshot(path=os.path.join(SHOTS, 'desktop-04-settings-dark.png'))
 
