@@ -169,22 +169,29 @@
     return { repo: repo.full_name, private: repo.private, permissions: repo.permissions || null };
   }
 
-  /* 클라우드 목록 → 앱 트랙 형태 */
+  /* 클라우드 목록 → 앱 트랙 형태 (직접 올린 곡 · 외부 링크 임베드 곡) */
   function toTrack(entry) {
     const id = String(entry.id || SONA.uid('c'));
+    const embed = entry.sourceType === 'embed';
     return {
       id: 'cloud_' + id,
       cloudId: id,
       source: 'cloud',
+      sourceType: embed ? 'embed' : undefined,
+      provider: embed ? (entry.provider || '') : undefined,
+      externalUrl: embed ? (entry.externalUrl || '') : undefined,
+      embedUrl: embed ? (entry.embedUrl || '') : undefined,
+      embedKind: embed ? (entry.embedKind || '') : undefined,
+      thumbnail: embed ? (entry.thumbnail || '') : undefined,
       title: entry.title || '제목 없음',
       artist: entry.artist || '알 수 없는 아티스트',
       album: entry.album || '',
       duration: Number(entry.duration) || 0,
       lrc: entry.lrc || '',
-      audioUrl: mediaUrl(entry.audio),
-      coverUrl: entry.cover ? mediaUrl(entry.cover) : null,
-      videoUrl: entry.video ? mediaUrl(entry.video) : null,
-      fileName: (entry.audio || '').split('/').pop() || '',
+      audioUrl: embed ? null : mediaUrl(entry.audio),
+      coverUrl: embed ? (entry.thumbnail || null) : (entry.cover ? mediaUrl(entry.cover) : null),
+      videoUrl: embed ? null : (entry.video ? mediaUrl(entry.video) : null),
+      fileName: embed ? '' : ((entry.audio || '').split('/').pop() || ''),
       path: entry.audio || '',
       coverPath: entry.cover || null,
       videoPath: entry.video || null,
@@ -195,12 +202,45 @@
 
   async function pull() {
     const { tracks } = await readTracksFile();
-    return tracks.map(toTrack).filter((t) => t.audioUrl);
+    return tracks.map(toTrack).filter((t) => t.audioUrl || (t.sourceType === 'embed' && t.embedUrl));
+  }
+
+  /* 외부 링크 임베드 곡 — 음원 파일 없이 tracks.json 항목만 기록한다 */
+  async function pushEmbedTrack(track, id, report) {
+    const entry = {
+      id,
+      title: track.title,
+      artist: track.artist,
+      album: track.album || '',
+      duration: Math.round(track.duration || 0),
+      lrc: track.lrc || '',
+      sourceType: 'embed',
+      provider: track.provider || '',
+      externalUrl: track.externalUrl || '',
+      embedUrl: track.embedUrl || '',
+      embedKind: track.embedKind || '',
+      addedAt: track.createdAt || Date.now(),
+      updatedAt: Date.now()
+    };
+    if (track.thumbnail) entry.thumbnail = track.thumbnail;
+
+    report('곡 목록 갱신 중…', 60);
+    const { tracks } = await readTracksFile();
+    const idx = tracks.findIndex((t) => String(t.id) === String(id));
+    if (idx >= 0) tracks[idx] = Object.assign({}, tracks[idx], entry);
+    else tracks.push(entry);
+    await writeTracksFile(tracks);
+    report('완료', 100);
+    return toTrack(entry);
   }
 
   async function pushTrack(track, onProgress) {
     const report = (msg, pct) => { if (typeof onProgress === 'function') onProgress(msg, pct); };
-    const id = track.cloudId || track.id.replace(/^cloud_/, '') || SONA.uid('c');
+    const id = track.cloudId || (track.id ? String(track.id).replace(/^cloud_/, '') : '') || SONA.uid('c');
+    if (track.sourceType === 'embed') {
+      if (!track.embedUrl) throw new Error('임베드 주소가 없어요');
+      return pushEmbedTrack(track, id, report);
+    }
     const entry = {
       id,
       title: track.title,

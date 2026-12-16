@@ -11,11 +11,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SONA">
-<link rel="manifest" href="./manifest.webmanifest?v=1.3.0">
+<link rel="manifest" href="./manifest.webmanifest?v=1.4.0">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./css/app.css?v=1.3.0">
+<link rel="stylesheet" href="./css/app.css?v=1.4.0">
 <script>
   /* 첫 페인트 전에 테마를 정해 깜빡임을 막는다 (기본: 다크) */
   (function () {
@@ -80,6 +80,7 @@
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.6 12h2.2M19.2 12h2.2M4.4 19.6 6 18M18 6l1.6-1.6"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.5s-7.5-4.4-7.5-9.4A4.1 4.1 0 0 1 12 7.4a4.1 4.1 0 0 1 7.5 2.7c0 5-7.5 9.4-7.5 9.4z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a3.9 3.9 0 0 0 5.5 0l2.8-2.8a3.9 3.9 0 0 0-5.5-5.5l-1.4 1.4"/><path d="M13.8 10.2a3.9 3.9 0 0 0-5.5 0l-2.8 2.8a3.9 3.9 0 0 0 5.5 5.5l1.4-1.4"/></symbol>
 </svg>
 
 <div class="splash" id="splash" aria-hidden="true">
@@ -152,6 +153,7 @@
       <div class="np-head">
         <span class="np-eyebrow">지금 재생</span>
         <div class="np-head-tools">
+          <a class="prov-chip" id="npProv" hidden target="_blank" rel="noopener" title="외부 링크 열기"><span class="prov-dot"></span><span class="prov-name">외부</span><svg class="ico"><use href="#i-expand"/></svg></a>
           <button class="mini-btn" id="npDl" title="다운로드" aria-label="다운로드"><svg class="ico dl-ico"><use href="#i-download"/></svg><svg class="ico done-ico"><use href="#i-check"/></svg><span class="dl-spin"></span></button>
           <button class="mini-btn" id="npQueueBtn" title="다음 곡" aria-label="다음 곡"><svg class="ico"><use href="#i-queue"/></svg></button>
         </div>
@@ -161,6 +163,7 @@
         <img class="np-art" id="npArt" alt="">
         <video class="np-video" id="npVideo" playsinline muted loop preload="none"></video>
         <button class="np-media-toggle" id="npMediaToggle" hidden><svg class="ico"><use href="#i-video"/></svg><span>영상</span></button>
+        <div class="np-embed" id="npEmbed" hidden></div>
       </div>
       <div class="np-meta">
         <h2 class="np-title" id="npTitle">아직 재생 중인 곡이 없어요</h2>
@@ -203,11 +206,13 @@
         </div>
         <span class="t num" id="pbDur">0:00</span>
       </div>
+      <div class="pb-embed-note" id="pbEmbedNote" hidden><span class="prov-dot"></span><span id="pbEmbedText">외부 임베드 플레이어</span></div>
     </div>
 
     <div class="pb-right">
       <button class="ctrl sm vol-btn" id="pbVolumeBtn" title="음소거" aria-label="음소거"><svg class="ico"><use href="#i-volume"/></svg></button>
       <input class="vol" id="pbVolume" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="볼륨">
+      <a class="prov-chip" id="pbProv" hidden target="_blank" rel="noopener" title="외부 링크 열기"><span class="prov-dot"></span><span class="prov-name">외부</span><svg class="ico"><use href="#i-expand"/></svg></a>
       <button class="ctrl sm dl-btn" id="pbDl" title="다운로드" aria-label="다운로드"><svg class="ico dl-ico"><use href="#i-download"/></svg><svg class="ico done-ico"><use href="#i-check"/></svg><span class="dl-spin"></span></button>
       <button class="ctrl sm" id="pbLyricsBtn" title="가사 패널" aria-label="가사 패널"><svg class="ico"><use href="#i-lyrics"/></svg></button>
       <button class="ctrl sm" id="pbQueueBtn" title="다음 순서" aria-label="다음 순서"><svg class="ico"><use href="#i-queue"/></svg></button>
@@ -216,12 +221,14 @@
   </section>
 
   <!-- ───────────────────────────── mobile mini player ──────────────────────── -->
+  <div class="mini-embed" id="miniEmbed" hidden></div>
   <div class="miniplayer" id="miniplayer" hidden>
     <button class="mp-open" id="mpOpen" aria-label="지금 재생 화면 열기">
       <span class="mp-art"><img alt="" id="mpArtImg"><span class="mp-art-fallback"><img class="fb-logo" src="./icons/logo.png" alt=""></span></span>
       <span class="mp-meta">
         <span class="mp-title" id="mpTitle">재생할 곡을 선택하세요</span>
         <span class="mp-artist" id="mpArtist"></span>
+        <span class="mp-prov" id="mpProv" hidden></span>
       </span>
     </button>
     <button class="mp-btn" id="mpPlay" aria-label="재생"><svg class="ico play-ico"><use href="#i-play"/></svg><svg class="ico pause-ico"><use href="#i-pause"/></svg></button>
@@ -255,6 +262,7 @@
           <img class="fp-art" id="fpArt" alt="">
           <video class="fp-video" id="fpVideo" playsinline muted loop preload="none"></video>
           <button class="fp-media-toggle" id="fpMediaToggle" hidden><svg class="ico"><use href="#i-video"/></svg><span>영상</span></button>
+          <div class="fp-embed" id="fpEmbed" hidden></div>
         </div>
         <div class="fp-lyrics" id="fpLyrics"></div>
       </div>
@@ -274,6 +282,7 @@
           </div>
           <div class="fp-times"><span class="num" id="fpCur">0:00</span><span class="num" id="fpDur">0:00</span></div>
         </div>
+        <div class="fp-embed-note" id="fpEmbedNote" hidden></div>
         <div class="fp-controls">
           <button class="ctrl sm" id="fpShuffle" aria-label="셔플"><svg class="ico"><use href="#i-shuffle"/></svg></button>
           <button class="ctrl" id="fpPrev" aria-label="이전 곡"><svg class="ico"><use href="#i-prev"/></svg></button>
@@ -282,6 +291,7 @@
           <button class="ctrl sm" id="fpRepeat" aria-label="반복"><svg class="ico"><use href="#i-repeat"/></svg></button>
         </div>
         <div class="fp-extra">
+          <a class="fp-chip prov-chip" id="fpProv" hidden target="_blank" rel="noopener"><span class="prov-dot"></span><span class="prov-name">외부</span><span>에서 열기</span></a>
           <button class="fp-chip" id="fpDl"><svg class="ico dl-ico"><use href="#i-download"/></svg><svg class="ico done-ico"><use href="#i-check"/></svg><span class="dl-spin"></span><span class="fp-dl-label" id="fpDlLabel">다운로드</span></button>
           <button class="fp-chip" id="fpQueueBtn"><svg class="ico"><use href="#i-queue"/></svg><span>다음 곡</span></button>
         </div>
@@ -313,14 +323,15 @@
   <audio id="audio" preload="metadata"></audio>
 </div>
 
-<script src="./js/util.js?v=1.3.0"></script>
-<script src="./js/lrc.js?v=1.3.0"></script>
-<script src="./js/db.js?v=1.3.0"></script>
-<script src="./js/cloud.js?v=1.3.0"></script>
-<script src="./js/offline.js?v=1.3.0"></script>
-<script src="./js/art.js?v=1.3.0"></script>
-<script src="./js/player.js?v=1.3.0"></script>
-<script src="./js/app.js?v=1.3.0"></script>
-<script src="./js/admin.js?v=1.3.0"></script>
+<script src="./js/util.js?v=1.4.0"></script>
+<script src="./js/lrc.js?v=1.4.0"></script>
+<script src="./js/db.js?v=1.4.0"></script>
+<script src="./js/cloud.js?v=1.4.0"></script>
+<script src="./js/offline.js?v=1.4.0"></script>
+<script src="./js/art.js?v=1.4.0"></script>
+<script src="./js/embed.js?v=1.4.0"></script>
+<script src="./js/player.js?v=1.4.0"></script>
+<script src="./js/app.js?v=1.4.0"></script>
+<script src="./js/admin.js?v=1.4.0"></script>
 </body>
 </html>

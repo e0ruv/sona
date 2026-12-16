@@ -193,6 +193,10 @@
     /* 다운로드된 곡은 이 기기의 blob 으로 먼저 재생한다 → 네트워크가 없어도 그대로 */
     async resolve(track) {
       if (!track) return { audio: null, cover: null, video: null };
+      if (track.sourceType === 'embed') {
+        // 외부 링크 임베드 곡은 <audio> 없이 iframe 플레이어로 재생한다
+        return { audio: null, cover: track.coverUrl || null, video: null, embed: true };
+      }
       const rec = SONA.Offline && SONA.Offline.record(track.id);
       if (rec) {
         const [audio, cover, video] = await Promise.all([

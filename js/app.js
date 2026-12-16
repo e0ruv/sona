@@ -100,6 +100,15 @@
       + '<span class="dl-spin" aria-hidden="true"></span>';
   }
 
+  /* 외부 링크(임베드) 곡 판별 · 플랫폼 배지 */
+  function isEmbedTrack(track) { return !!(track && SONA.Embed && SONA.Embed.isEmbed(track)); }
+
+  function provBadgeHTML(track) {
+    const p = track.provider || '';
+    const label = SONA.Embed.label(p);
+    return `<span class="t-src prov-${esc(p)}" title="${esc(label)} · 외부 링크" aria-label="${esc(label)} 외부 링크">${esc(SONA.Embed.shortLabel(p))}</span>`;
+  }
+
   /* =========================================================== render: shell */
   function render(opts) {
     const o = opts || {};
@@ -181,6 +190,7 @@
       <span class="am-art">
         ${coverInner(track)}
         ${track.videoUrl || track.videoKey ? '<span class="am-vmark"><svg class="ico"><use href="#i-video"/></svg></span>' : ''}
+        ${isEmbedTrack(track) ? `<span class="am-prov prov-${esc(track.provider || '')}">${esc(SONA.Embed.label(track.provider))}</span>` : ''}
         ${Offline.has(track.id) ? '<span class="am-dl"><svg class="ico"><use href="#i-check"/></svg></span>' : ''}
         <span class="am-play"><svg class="ico"><use href="#i-play"/></svg></span>
       </span>
@@ -310,20 +320,24 @@
     const o = opts || {};
     const isCurrent = state.current && state.current.id === track.id;
     const playing = isCurrent && !Player.paused;
+    const embed = isEmbedTrack(track);
+    const provLabel = embed ? SONA.Embed.label(track.provider) : '';
     return `<div class="track-row ${isCurrent ? 'playing' : ''}" data-act="row" data-id="${track.id}">
       <div class="t-idx">
         <span class="t-num">${index + 1}</span>
         <button class="t-play" data-act="play" data-id="${track.id}" aria-label="재생"><svg class="ico"><use href="#i-play"/></svg></button>
         <div class="eq ${playing ? '' : 'paused'}"><i></i><i></i><i></i></div>
       </div>
-      <div class="t-cover">${coverInner(track)}${track.videoUrl || track.videoKey ? '<span class="t-vmark"><svg class="ico"><use href="#i-video"/></svg></span>' : ''}</div>
+      <div class="t-cover">${coverInner(track)}${!embed && (track.videoUrl || track.videoKey) ? '<span class="t-vmark"><svg class="ico"><use href="#i-video"/></svg></span>' : ''}</div>
       <div class="t-main">
         <div class="t-title">${esc(track.title || '제목 없음')}</div>
-        <div class="t-sub">${esc(track.artist || '알 수 없는 아티스트')}</div>
+        <div class="t-sub">${esc(track.artist || '알 수 없는 아티스트')}${embed ? ` · <span class="t-sub-prov prov-${esc(track.provider || '')}">${esc(provLabel)}</span>` : ''}</div>
       </div>
       <div class="t-album">${track.album ? esc(track.album) : '<span class="t-dash">—</span>'}</div>
-      <button class="t-dl" data-act="dl" data-dl-id="${track.id}" data-id="${track.id}" aria-label="${esc(track.title)} 다운로드" title="다운로드">${dlIconHTML()}</button>
-      <div class="t-dur num">${track.duration ? fmt(track.duration) : '--:--'}</div>
+      ${embed
+        ? provBadgeHTML(track)
+        : `<button class="t-dl" data-act="dl" data-dl-id="${track.id}" data-id="${track.id}" aria-label="${esc(track.title)} 다운로드" title="다운로드">${dlIconHTML()}</button>`}
+      <div class="t-dur num">${track.duration ? fmt(track.duration) : (embed ? '임베드' : '--:--')}</div>
       <button class="t-more" data-act="menu" data-id="${track.id}" aria-label="곡 메뉴"><svg class="ico"><use href="#i-more"/></svg></button>
     </div>`;
   }
@@ -397,7 +411,7 @@
       <section class="card">
         <div class="card-head"><svg class="ico"><use href="#i-download"/></svg><h3>앱으로 설치</h3></div>
         <p class="desc">폰에서는 ‘홈 화면에 추가’, 윈도우에서는 GitHub Releases의 설치 파일로 같은 앱을 쓸 수 있어요.</p>
-        <div class="kv"><span>버전</span><span>1.3.0</span></div>
+        <div class="kv"><span>버전</span><span>1.4.0</span></div>
         <div class="kv"><span>실행 환경</span><span>${window.SONA_DESKTOP ? '데스크톱 앱' : (window.matchMedia('(display-mode: standalone)').matches ? '설치된 앱(PWA)' : '브라우저')}</span></div>
         <div class="kv"><span>바로가기</span><span>Space 재생 · ←/→ 5초 이동</span></div>
         <div class="card-actions" style="margin-top:14px">
@@ -441,13 +455,38 @@
       }
     });
     const src = state.current && Offline.has(state.current.id) ? '다운로드됨' : 'SONA';
-    if (el.fpSource) el.fpSource.textContent = state.current ? src : 'SONA';
+    if (el.fpSource) {
+      const cur = state.current;
+      if (cur && isEmbedTrack(cur)) el.fpSource.textContent = SONA.Embed.label(cur.provider) + ' · 외부 링크';
+      else el.fpSource.textContent = cur ? src : 'SONA';
+    }
   }
 
   /* =========================================================== now playing */
+  function setProvChips(embed, track) {
+    const label = embed ? SONA.Embed.label(track.provider) : '';
+    const url = embed ? (track.externalUrl || track.embedUrl || '') : '';
+    [el.pbProv, el.npProv, el.fpProv].forEach((a) => {
+      if (!a) return;
+      a.hidden = !embed;
+      if (!embed) return;
+      a.href = url;
+      a.classList.remove('prov-youtube', 'prov-soundcloud', 'prov-spotify', 'prov-apple');
+      a.classList.add('prov-' + (track.provider || ''));
+      const name = a.querySelector('.prov-name');
+      if (name) name.textContent = label;
+      a.title = label + '에서 열기';
+    });
+    [el.pbDl, el.npDl, el.fpDl].forEach((b) => { if (b) b.hidden = embed; });
+  }
+
   async function renderNow() {
     const track = state.current;
     const has = !!track;
+    const embed = has && isEmbedTrack(track);
+    const provLabel = embed ? SONA.Embed.label(track.provider) : '';
+    document.body.classList.toggle('embed-current', embed);
+
     el.npTitle.textContent = has ? track.title : '아직 재생 중인 곡이 없어요';
     el.npArtist.textContent = has ? (track.artist || '알 수 없는 아티스트') : '곡을 선택하면 여기서 가사를 볼 수 있어요';
     el.pbTitle.textContent = has ? track.title : '재생할 곡을 선택하세요';
@@ -456,11 +495,31 @@
     el.mpArtist.textContent = has ? (track.artist || '') : '';
     el.fpTitle.textContent = has ? track.title : '재생할 곡을 선택하세요';
     el.fpArtist.textContent = has ? (track.artist || '') : '';
-    el.fpSource.textContent = has ? (Offline.has(track.id) ? '다운로드됨' : 'SONA') : 'SONA';
+    el.fpSource.textContent = has
+      ? (embed ? provLabel + ' · 외부 링크' : (Offline.has(track.id) ? '다운로드됨' : 'SONA'))
+      : 'SONA';
+
+    setProvChips(embed, track);
+
+    // 외부 링크 배지 · 임베드 안내
+    el.mpProv.hidden = !embed;
+    if (embed) {
+      el.mpProv.textContent = provLabel;
+      el.mpProv.className = 'mp-prov prov-' + (track.provider || '');
+    }
+    el.pbEmbedNote.hidden = !embed;
+    if (embed) {
+      el.pbEmbedNote.className = 'pb-embed-note prov-' + (track.provider || '');
+      el.pbEmbedText.textContent = provLabel + (SONA.Embed.canControl(track.provider)
+        ? ' 임베드 재생 중 · 일시정지는 재생 버튼'
+        : ' 임베드 · 플레이어에서 직접 재생하세요');
+    }
+    el.fpEmbedNote.hidden = !embed;
+    if (embed) el.fpEmbedNote.textContent = provLabel + ' 임베드 플레이어 · 직접 재생하고 일시정지하세요';
 
     [el.pbDl, el.npDl, el.fpDl].forEach((b) => {
       if (!b) return;
-      if (has) b.dataset.dlId = track.id;
+      if (has && !embed) b.dataset.dlId = track.id;
       else { delete b.dataset.dlId; b.classList.remove('is-done', 'is-busy'); }
     });
 
@@ -476,14 +535,18 @@
       el.npVideo.classList.remove('on');
       el.npMediaToggle.hidden = true;
       el.fpMediaToggle.hidden = true;
+      el.npArtWrap.classList.remove('is-embed');
+      el.fpArtWrap.classList.remove('is-embed');
+      el.fullplayer.classList.remove('embed-solo');
+      syncEmbed();
       renderLyrics('idle');
       return;
     }
 
     const media = state.media;
-    const cover = media.cover || '';
+    const cover = embed ? (track.coverUrl || '') : (media.cover || '');
     [el.npArt, el.fpArt].forEach((img) => {
-      if (cover) { img.src = cover; img.classList.add('on'); }
+      if (cover && !embed) { img.src = cover; img.classList.add('on'); }
       else { img.removeAttribute('src'); img.classList.remove('on'); }
     });
     [el.pbArtImg, el.mpArtImg].forEach((img) => {
@@ -491,16 +554,36 @@
       else { img.removeAttribute('src'); img.classList.remove('on'); }
     });
 
-    const hasVideo = !!(media.video);
+    const hasVideo = !embed && !!(media.video);
     el.npMediaToggle.hidden = !hasVideo;
     el.fpMediaToggle.hidden = !hasVideo;
     if (!hasVideo) setMediaMode('cover');
+
+    if (embed) {
+      el.npArtWrap.classList.add('is-embed');
+      el.fpArtWrap.classList.add('is-embed');
+      el.npArtWrap.dataset.provider = track.provider || '';
+      el.npArtWrap.dataset.kind = track.embedKind || '';
+      el.fpArtWrap.dataset.provider = track.provider || '';
+      el.fpArtWrap.dataset.kind = track.embedKind || '';
+    } else {
+      el.npArtWrap.classList.remove('is-embed');
+      el.fpArtWrap.classList.remove('is-embed');
+      el.fullplayer.classList.remove('embed-solo');
+      delete el.npArtWrap.dataset.provider;
+      delete el.npArtWrap.dataset.kind;
+      delete el.fpArtWrap.dataset.provider;
+      delete el.fpArtWrap.dataset.kind;
+    }
+    syncEmbed();
 
     // 가사
     const parsed = LRC.parse(track.lrc || '');
     state.lyrics = parsed.lines;
     state.activeLine = -1;
     renderLyrics();
+    // 전체화면: 가사가 없는 임베드 곡은 플레이어 하나만 크게
+    el.fullplayer.classList.toggle('embed-solo', embed && !state.lyrics.length);
 
     // 앨범 아트 블러 배경 + 오로라 색
     if (cover) {
@@ -521,6 +604,147 @@
       el.npBg.classList.add('none');
       el.fpBg.classList.add('none');
     }
+  }
+
+  /* =========================================================== 외부 링크 임베드 플레이어
+     외부 링크 곡은 <audio> 대신 iframe 플레이어 하나만 살아 있게 유지한다.
+     화면 위치에 따라 지금 재생 패널(데스크톱) · 전체화면 · 모바일 미니 도크 중 한 곳에만 붙는다. */
+  let embedMounted = { key: '', host: null, iframe: null, provider: '', kind: '', ended: false };
+  let embedMsgBound = false;
+
+  function embedHostKind() {
+    if (!state.current || !isEmbedTrack(state.current)) return null;
+    if (state.fullOpen) return 'fp';
+    if (window.matchMedia('(max-width: 900px)').matches) return 'dock';
+    if (window.matchMedia('(min-width: 1181px)').matches) return 'np';
+    return 'dock';
+  }
+
+  function clearEmbedHosts(exceptKind) {
+    const hosts = { np: el.npEmbed, fp: el.fpEmbed, dock: el.miniEmbed };
+    Object.keys(hosts).forEach((k) => {
+      const h = hosts[k];
+      if (!h) return;
+      if (k !== exceptKind) h.innerHTML = '';
+      h.hidden = k !== exceptKind;
+    });
+  }
+
+  function syncEmbed(force) {
+    const hosts = { np: el.npEmbed, fp: el.fpEmbed, dock: el.miniEmbed };
+    const track = state.current;
+    const embed = !!(track && isEmbedTrack(track));
+    const kind = embed ? embedHostKind() : null;
+    if (!embed || !kind || !hosts[kind]) {
+      if (embedMounted.host) embedMounted.host.innerHTML = '';
+      clearEmbedHosts(null);
+      embedMounted = { key: '', host: null, iframe: null, provider: '', kind: '', ended: false };
+      SONA.EmbedCtl = null;
+      return;
+    }
+    const key = [track.id, kind, track.embedUrl].join('|');
+    if (!force && embedMounted.key === key && embedMounted.host === hosts[kind]
+      && embedMounted.host.querySelector('iframe') === embedMounted.iframe) {
+      return;
+    }
+    // 이전 호스트 정리 — 한 번에 iframe 하나만 (이중 재생 방지)
+    clearEmbedHosts(kind);
+    const host = hosts[kind];
+    const spec = SONA.Embed.frameSpec(track, {
+      compact: kind === 'dock',
+      theme: currentTheme(),
+      origin: /^https?:$/.test(location.protocol) ? location.origin : ''
+    });
+    host.dataset.provider = track.provider || '';
+    host.dataset.kind = track.embedKind || '';
+    host.hidden = false;
+    const iframe = document.createElement('iframe');
+    iframe.className = 'embed-frame';
+    iframe.src = spec.src;
+    iframe.title = (track.title || '외부 플레이어') + ' — ' + spec.label;
+    iframe.setAttribute('allow', spec.allow);
+    iframe.setAttribute('allowfullscreen', '');
+    iframe.setAttribute('frameborder', '0');
+    iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    const box = document.createElement('div');
+    box.className = 'embed-box';
+    box.appendChild(iframe);
+    host.appendChild(box);
+    embedMounted = { key: key, host: host, iframe: iframe, provider: track.provider || '', kind: kind, ended: false };
+    SONA.EmbedCtl = makeEmbedCtl(track, iframe, spec);
+    bindEmbedMessages();
+
+    if (spec.provider === 'youtube') {
+      iframe.addEventListener('load', () => {
+        try {
+          if (iframe.contentWindow) {
+            iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'sona-embed', channel: 'widget' }), 'https://www.youtube.com');
+          }
+        } catch (e) { /* ignore */ }
+      });
+    }
+
+    // 자동재생을 지원하는 임베드(YouTube · SoundCloud)는 바로 재생 상태로, 나머지는 플레이어에서 직접 재생
+    Player.setEmbedState({
+      paused: !spec.controllable,
+      time: 0,
+      duration: Number(track.duration) || 0
+    });
+  }
+
+  function makeEmbedCtl(track, iframe, spec) {
+    const provider = track.provider || '';
+    const post = (action, value) => {
+      try {
+        const win = iframe.contentWindow;
+        if (!win) return;
+        if (provider === 'youtube') {
+          if (action === 'play') win.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), 'https://www.youtube.com');
+          else if (action === 'pause') win.postMessage(JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }), 'https://www.youtube.com');
+          else if (action === 'seek') win.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [Number(value) || 0, true] }), 'https://www.youtube.com');
+        } else if (provider === 'soundcloud') {
+          const msg = action === 'play' ? { method: 'play' }
+            : action === 'pause' ? { method: 'pause' }
+              : action === 'seek' ? { method: 'seekTo', value: Number(value) || 0 } : null;
+          if (msg) win.postMessage(JSON.stringify(msg), 'https://w.soundcloud.com');
+        }
+      } catch (e) { /* cross-origin — 무시 */ }
+    };
+    return {
+      provider: provider,
+      canControl: function () { return !!spec.controllable; },
+      canSeek: function () { return provider === 'youtube'; },
+      play: function () { post('play'); },
+      pause: function () { post('pause'); },
+      seek: function (t) { post('seek', t); }
+    };
+  }
+
+  function bindEmbedMessages() {
+    if (embedMsgBound) return;
+    embedMsgBound = true;
+    window.addEventListener('message', (evt) => {
+      if (!embedMounted.iframe || evt.source !== embedMounted.iframe.contentWindow) return;
+      let data = evt.data;
+      if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { return; } }
+      if (!data || typeof data !== 'object') return;
+      if (embedMounted.provider !== 'youtube') return;
+      const info = (data.info && typeof data.info === 'object') ? data.info : null;
+      const stateVal = info && info.playerState != null ? info.playerState
+        : (typeof data.info === 'number' ? data.info : null);
+      const patch = {};
+      if (stateVal === 1) patch.paused = false;
+      else if (stateVal === 2 || stateVal === 0) patch.paused = true;
+      if (info && info.currentTime != null) patch.time = info.currentTime;
+      if (info && info.duration != null && info.duration > 0) patch.duration = info.duration;
+      if (Object.keys(patch).length) Player.setEmbedState(patch);
+
+      if (stateVal === 0) {
+        if (!embedMounted.ended) { embedMounted.ended = true; Player.embedEnded(); }
+      } else if (stateVal === 1 || stateVal === 3) {
+        embedMounted.ended = false;
+      }
+    });
   }
 
   function renderLyrics(mode) {
@@ -759,6 +983,7 @@
   /* =========================================================== 다운로드 */
   async function toggleDownload(track) {
     if (!track) return;
+    if (isEmbedTrack(track)) { SONA.toast('외부 링크 곡은 다운로드할 수 없어요', 2400); return; }
     if (Offline.isBusy(track.id)) { SONA.toast('다운로드 중이에요', 1600); return; }
 
     if (Offline.has(track.id)) {
@@ -809,11 +1034,14 @@
     try {
       const remote = await Cloud.pull();
       const keep = new Set(remote.map((t) => t.id));
+      // PAT 없이 이 기기에만 추가한 외부 링크 곡은 저장소 동기화에서 지우지 않는다
+      const locals = state.tracks.filter((t) => t.source === 'local' && isEmbedTrack(t));
+      const localIds = new Set(locals.map((t) => t.id));
       for (const t of state.tracks) {
-        if (!keep.has(t.id)) await DB.deleteTrack(t.id);
+        if (!keep.has(t.id) && !localIds.has(t.id)) await DB.deleteTrack(t.id);
       }
       for (const t of remote) await DB.putTrack(t);
-      state.tracks = remote;
+      state.tracks = remote.concat(locals.filter((lt) => !remote.some((rt) => rt.id === lt.id)));
       state.sync = 'ok';
       render();
       if (!silent) SONA.toast(remote.length ? remote.length + '곡을 불러왔어요' : '올라온 곡이 없어요', 2200);
@@ -829,7 +1057,7 @@
   async function pruneLegacyLocal() {
     let list = [];
     try { list = await DB.allTracks(); } catch (e) { return; }
-    const stale = list.filter((t) => t.source !== 'cloud');
+    const stale = list.filter((t) => t.source !== 'cloud' && t.sourceType !== 'embed');
     for (const t of stale) {
       for (const key of [t.audioKey, t.coverKey, t.videoKey].filter(Boolean)) {
         try { await DB.deleteBlob(key); } catch (e) { /* ignore */ }
@@ -913,6 +1141,7 @@
       return !!(pl && pl.trackIds.indexOf(track.id) >= 0);
     })();
     const done = Offline.has(track.id);
+    const embed = isEmbedTrack(track);
     const menu = el.contextMenu;
     menu.innerHTML = `
       <div class="cm-label">${esc(track.title)}</div>
@@ -921,10 +1150,12 @@
       <button class="cm-item" data-act="add-pl" data-id="${track.id}"><svg class="ico"><use href="#i-plus"/></svg>플레이리스트에 추가</button>
       ${inPlaylist ? `<button class="cm-item" data-act="remove-from-playlist" data-id="${track.id}"><svg class="ico"><use href="#i-list"/></svg>이 플레이리스트에서 빼기</button>` : ''}
       <div class="cm-sep"></div>
-      ${done
-        ? `<button class="cm-item" data-act="dl-remove" data-id="${track.id}"><svg class="ico"><use href="#i-trash"/></svg>다운로드 삭제</button>`
-        : `<button class="cm-item" data-act="dl" data-id="${track.id}"><svg class="ico"><use href="#i-download"/></svg>다운로드</button>`}
-      ${state.admin ? `<div class="cm-sep"></div>
+      ${embed
+        ? `<button class="cm-item" data-act="open-ext" data-id="${track.id}"><svg class="ico"><use href="#i-expand"/></svg>${esc(SONA.Embed.label(track.provider))}에서 열기</button>`
+        : (done
+          ? `<button class="cm-item" data-act="dl-remove" data-id="${track.id}"><svg class="ico"><use href="#i-trash"/></svg>다운로드 삭제</button>`
+          : `<button class="cm-item" data-act="dl" data-id="${track.id}"><svg class="ico"><use href="#i-download"/></svg>다운로드</button>`)}
+      ${state.admin && track.source === 'cloud' ? `<div class="cm-sep"></div>
         <button class="cm-item" data-act="adm-edit" data-id="${track.id}"><svg class="ico"><use href="#i-edit"/></svg>곡 정보 수정</button>
         <button class="cm-item danger" data-act="adm-del" data-id="${track.id}"><svg class="ico"><use href="#i-trash"/></svg>올라온 곡 삭제</button>` : ''}`;
     menu.hidden = false;
@@ -991,6 +1222,7 @@
     el.fullplayer.setAttribute('aria-hidden', 'false');
     renderTransport();
     syncDownloadUI();
+    syncEmbed();
   }
 
   function closeFull() {
@@ -999,6 +1231,7 @@
     el.fullplayer.setAttribute('aria-hidden', 'true');
     el.fullplayer.classList.remove('lyrics');
     state.fpTab = 'art';
+    syncEmbed();
   }
 
   function toggleFpLyrics() {
@@ -1313,6 +1546,10 @@
         if (t) { Player.enqueue(t, 'next'); SONA.toast('다음 곡으로 넣었어요'); }
       } else if (act === 'add-pl') promptPlaylist(id);
       else if (act === 'remove-from-playlist') removeFromPlaylist(id);
+      else if (act === 'open-ext') {
+        const t = byId(id);
+        if (t && (t.externalUrl || t.embedUrl)) window.open(t.externalUrl || t.embedUrl, '_blank', 'noopener');
+      }
       else if (act === 'dl' || act === 'dl-remove') toggleDownload(byId(id));
       else if (act === 'adm-edit') { const t = byId(id); if (t && SONA.Admin) SONA.Admin.editCloud(t.cloudId || t.id); }
       else if (act === 'adm-del') { const t = byId(id); if (t && SONA.Admin) SONA.Admin.deleteCloud(t.cloudId || t.id); }
@@ -1378,6 +1615,8 @@
     });
     Player.on('error', (e) => SONA.toast(e.message || '재생 오류', 3200));
     Player.on('blocked', () => SONA.toast('재생 버튼을 한 번 더 눌러 주세요', 2600));
+    Player.on('hint', (e) => SONA.toast((e && e.message) || '임베드 플레이어에서 직접 재생을 눌러 주세요', 2600));
+    Player.on('embedreplay', () => { syncEmbed(true); });
     Player.on('volume', () => renderTransport());
     Player.on('settings', () => {
       SONA.safeStorage.set('sona.shuffle', Player.shuffle ? '1' : '0');
@@ -1389,6 +1628,11 @@
     // 네트워크가 돌아오면 목록만 조용히 갱신
     window.addEventListener('online', () => { cloudSync(true); });
     window.addEventListener('offline', () => { SONA.toast('오프라인 · 다운로드된 곡은 그대로 재생돼요', 3000); });
+
+    // 화면 폭이 바뀌면 임베드 플레이어를 알맞은 자리(지금 재생 · 미니 도크 · 전체화면)로 옮긴다
+    window.addEventListener('resize', SONA.debounce(() => {
+      if (state.current && isEmbedTrack(state.current)) syncEmbed();
+    }, 180));
   }
 
   function cycleRepeat() {
@@ -1465,11 +1709,16 @@
     el.mpNext = $('#mpNext');
     el.mpTitle = $('#mpTitle');
     el.mpArtist = $('#mpArtist');
+    el.mpProv = $('#mpProv');
     el.mpArtImg = $('#mpArtImg');
     el.mpLineFill = $('#mpLineFill');
+    el.miniEmbed = $('#miniEmbed');
     el.npTitle = $('#npTitle');
     el.npArtist = $('#npArtist');
     el.npArt = $('#npArt');
+    el.npArtWrap = $('#npArtWrap');
+    el.npEmbed = $('#npEmbed');
+    el.npProv = $('#npProv');
     el.npVideo = $('#npVideo');
     el.npMediaToggle = $('#npMediaToggle');
     el.npLyrics = $('#npLyrics');
@@ -1490,6 +1739,10 @@
     el.pbVolumeBtn = $('#pbVolumeBtn');
     el.pbQueueBtn = $('#pbQueueBtn');
     el.pbLyricsBtn = $('#pbLyricsBtn');
+    el.pbProv = $('#pbProv');
+    el.pbDl = $('#pbDl');
+    el.pbEmbedNote = $('#pbEmbedNote');
+    el.pbEmbedText = $('#pbEmbedText');
     el.pbExpand = $('#pbExpand');
     el.pbCur = $('#pbCur');
     el.pbDur = $('#pbDur');
@@ -1505,6 +1758,10 @@
     el.fpTitle = $('#fpTitle');
     el.fpArtist = $('#fpArtist');
     el.fpSource = $('#fpSource');
+    el.fpArtWrap = $('#fpArtWrap');
+    el.fpEmbed = $('#fpEmbed');
+    el.fpEmbedNote = $('#fpEmbedNote');
+    el.fpProv = $('#fpProv');
     el.fpDlLabel = $('#fpDlLabel');
     el.fpPlay = $('#fpPlay');
     el.fpNext = $('#fpNext');
