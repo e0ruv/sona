@@ -178,7 +178,7 @@
         ? (L.busy
           ? '<p class="hint">정보를 불러오는 중…</p>'
           : (meta.lookupOk
-            ? `<p class="hint ad-ok-line">${esc(provLabel)}에서 제목·아티스트를 채웠어요. 고쳐도 됩니다.</p>`
+            ? `<p class="hint ad-ok-line">${esc(provLabel)}에서 ${meta.artist ? '제목·아티스트를' : '제목·커버를'} 채웠어요.${meta.artist ? ' 고쳐도 됩니다.' : ' 아티스트는 직접 입력해 주세요.'}</p>`
             : `<p class="hint">자동 조회가 되지 않았어요. 제목·아티스트를 직접 입력해 주세요.</p>`))
         : `<p class="hint">${esc(EMBED_HELP)}</p>`);
 
