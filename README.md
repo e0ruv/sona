@@ -39,25 +39,9 @@
 ### 5. 플레이리스트
 - 생성·이름 변경·삭제, 곡 담기/빼기, 통째로 재생 (이 기기에 저장)
 
-### 6. 외부 링크로 곡 추가 (YouTube · SoundCloud · Spotify · Apple Music)
-- 관리자 창의 **링크로 추가** 카드에 링크를 붙여넣으면 플랫폼을 알아서 판별하고
-  oEmbed(YouTube · SoundCloud · Spotify) / iTunes lookup(Apple Music)로 **제목·아티스트·커버**를 채웁니다. 채운 값은 고쳐도 됩니다.
-  - YouTube `watch` · `youtu.be` · `shorts` · `live` → `youtube.com/embed/<id>` (자동재생 · IFrame API로 재생/일시정지/이동)
-  - SoundCloud 트랙·세트 → `w.soundcloud.com/player` 위젯 (Widget API로 재생/일시정지/이동)
-  - Spotify 트랙·앨범·플레이리스트 → `open.spotify.com/embed/...`
-  - Apple Music 곡·앨범·플레이리스트 → `embed.music.apple.com/...`
-- 조회가 실패해도 제목·아티스트를 직접 입력해 추가할 수 있습니다.
-- PAT가 있으면 `data/tracks.json` 에 `sourceType: "embed"` · `provider` · `externalUrl` · `embedUrl` 로 저장되고,
-  없으면 **이 기기에만** 담겨 미리 들을 수 있습니다(관리자 카드에서 삭제).
-- 목록에서는 ↓ 다운로드 버튼 대신 **플랫폼 배지(YT · SC · SP · AM)** 로 표시되고, 재생하면 `<audio>` 대신
-  `지금 재생` 패널 · 전체화면 · 모바일 미니 도크 중 한 곳에 **임베드 플레이어(iframe) 하나만** 떠서 바로 재생됩니다.
-  (화면 크기가 바뀌면 플레이어가 알맞은 자리로 옮겨가고, 직접 올린 곡으로 넘어가면 iframe 은 정리됩니다.)
-- 직접 올린 음원(`mp3`·`m4a`·`wav` …)과 오프라인 다운로드·가사·다크/라이트 모드는 그대로입니다. 외부 링크 곡은 다운로드 대상이 아닙니다.
-
-### 7. 관리자 모드 (로고 3회 터치 → 비밀번호 `6160`)
+### 6. 관리자 모드 (로고 3회 터치 → 비밀번호 `6160`)
 - 사이드바(모바일은 상단)의 **SONA 로고를 1.5초 안에 세 번** 누르면 비밀번호 창이 열립니다.
 - **GitHub 연결** — 저장소와 Fine-grained PAT(`Contents: Read and write`).
-- **링크로 추가** — 위 6번. 링크만으로 곡을 채웁니다.
 - **곡 올리기** — 음원(필수) · 커버 · LRC · mp4 영상을 한 번에 올립니다. 제목·아티스트·앨범을 비우면 파일명을 씁니다.
 - **올라온 곡 관리** — 올린 곡의 정보 수정, 저장소에서 삭제(음원·커버·영상 파일까지 정리).
 - 곡 하나당 **60MB** 까지. 올리면 앱 목록에 바로 반영됩니다.
@@ -73,15 +57,14 @@ css/app.css                디자인 시스템 (리퀴드 글래스, 다크/라�
 js/util.js                 공통 유틸
 js/lrc.js                  LRC 파서 (다중 타임태그·offset·강화 LRC)
 js/db.js                   IndexedDB(tracks·blobs·downloads·playlists·meta) + objectURL 캐시
-js/cloud.js                GitHub Contents API 동기화 (직접 올린 곡 + 외부 링크 임베드 곡)
+js/cloud.js                GitHub Contents API 동기화
 js/offline.js              다운로드(오프라인 저장) — 음원·커버·가사·영상
 js/art.js                  앨범 아트 블러 베이크 · 포인트 컬러 추출
-js/embed.js                외부 링크 판별 · oEmbed/iTunes 메타데이터 · 임베드 iframe 규격
-js/player.js               <audio> + 임베드 재생 엔진 (큐·셔플·반복·Media Session)
+js/player.js               <audio> 재생 엔진 (큐·셔플·반복·Media Session)
 js/app.js                  화면 렌더 · 재생 · 다운로드 · 모달 · 좋아요 · 관리자 게이트
 js/admin.js                관리자 (GitHub 연결 · 곡 올리기 · 올라온 곡 관리)
 manifest.webmanifest       PWA 매니페스트
-sw.js                      서비스 워커 (sona-shell-v5, /data/·API·음원은 네트워크 전용)
+sw.js                      서비스 워커 (sona-shell-v6, /data/·API·음원은 네트워크 전용)
 icons/                     로고에서 파생한 PNG 아이콘 일체 (192/512/maskable/180/32/48/64/1024)
 data/tracks.json           올라온 곡 목록 (관리자 창이 갱신)
 data/media/                올라온 음원·커버·영상 (관리자 창이 업로드)
@@ -92,7 +75,6 @@ electron/build-exe.yml     GitHub Actions 워크플로우 참고본
 package.json               electron-builder 설정 (portable + NSIS)
 work/verify.py             Playwright 검증 (UI·재생·다운로드·오프라인 + 스크린샷)
 work/verify_cloud.py       관리자 올리기/수정/삭제 검증 (GitHub API 목)
-work/verify_embed.py       외부 링크 추가·임베드 재생 검증 (oEmbed·iTunes·임베드 페이지 목)
 work/check_static.py       JS/YAML/JSON/HTML 정적 검사
 work/test-assets/          테스트용 WAV·MP3·LRC·커버·MP4
 ```
@@ -109,7 +91,7 @@ python3 -m http.server 8080
 # 윈도우 앱 (Node 20+)
 npm install
 npm start          # 개발 실행
-npm run dist       # dist/SONA-Setup-1.4.0.exe, dist/SONA-Portable-1.4.0.exe
+npm run dist       # dist/SONA-Setup-1.3.0.exe, dist/SONA-Portable-1.3.0.exe
 ```
 
 > Electron 은 `file://` 대신 `sona://app/index.html` 로 앱을 서빙합니다.
@@ -125,7 +107,7 @@ npm run dist       # dist/SONA-Setup-1.4.0.exe, dist/SONA-Portable-1.4.0.exe
 
 ### 윈도우 `.exe` 자동 빌드
 `.github/workflows/build-exe.yml` 이 있어야 Actions 가 돕니다. `main` 에 푸시할 때마다
-`windows-latest` 에서 빌드해 Releases 에 `SONA-Setup-1.4.0.exe` · `SONA-Portable-1.4.0.exe` 를 올립니다.
+`windows-latest` 에서 빌드해 Releases 에 `SONA-Setup-1.3.0.exe` · `SONA-Portable-1.3.0.exe` 를 올립니다.
 
 ---
 

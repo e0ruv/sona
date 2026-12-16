@@ -19,8 +19,7 @@
     statusKind: '',
     cloudList: null,
     cloudError: '',
-    draft: { audio: null, cover: null, video: null, lrc: null },
-    link: { url: '', parsed: null, meta: null, busy: false, error: '', savedLocal: false, seq: 0, forUrl: '', title: '', artist: '', album: '', lrc: '' }
+    draft: { audio: null, cover: null, video: null, lrc: null }
   };
 
   function panel() { return $('#adminPanel'); }
@@ -67,8 +66,6 @@
         </header>
 
         <div class="ad-grid">
-          ${linkCardHTML()}
-
           <section class="card ad-card">
             <div class="card-head"><svg class="ico"><use href="#i-cloud"/></svg><h3>GitHub 연결</h3>
               <span class="badge ${connected ? 'cloud' : 'gray'}">${connected ? '토큰 저장됨' : '토큰 없음'}</span>
@@ -153,247 +150,11 @@
       <span class="ad-cover">${cover}</span>
       <span class="ad-meta">
         <span class="ad-t">${esc(t.title || '제목 없음')}</span>
-        <span class="ad-s">${esc(t.artist || '알 수 없는 아티스트')}${SONA.Embed.isEmbed(t) ? ' · ' + esc(SONA.Embed.label(t.provider)) + ' 링크' : ''}${t.duration ? ' · ' + fmt(t.duration) : ''}${t.lrc ? ' · 가사' : ''}${t.videoUrl ? ' · 영상' : ''}</span>
+        <span class="ad-s">${esc(t.artist || '알 수 없는 아티스트')}${t.duration ? ' · ' + fmt(t.duration) : ''}${t.lrc ? ' · 가사' : ''}${t.videoUrl ? ' · 영상' : ''}</span>
       </span>
       <button class="btn sm" data-ad="edit" data-id="${esc(t.cloudId || t.id)}">수정</button>
       <button class="btn sm danger" data-ad="del" data-id="${esc(t.cloudId || t.id)}">삭제</button>
     </div>`;
-  }
-
-  /* ============================================================ 링크로 추가 */
-  const EMBED_HELP = 'YouTube · SoundCloud · Spotify · Apple Music 링크를 붙여넣으면 제목·아티스트·커버를 채워 곡으로 추가해요.';
-
-  function linkCardHTML() {
-    const L = admin.link;
-    const parsed = L.parsed;
-    const meta = L.meta || {};
-    const prov = parsed ? parsed.provider : '';
-    const provLabel = prov ? SONA.Embed.label(prov) : '';
-    const thumb = meta.thumbnail || (parsed && parsed.thumbnail) || '';
-    const title = L.title || meta.title || (parsed && parsed.fallbackTitle) || '';
-    const artist = L.artist || meta.artist || (parsed && parsed.fallbackArtist) || '';
-    const note = L.error
-      ? `<p class="hint ad-err">${esc(L.error)}</p>`
-      : (parsed
-        ? (L.busy
-          ? '<p class="hint">정보를 불러오는 중…</p>'
-          : (meta.lookupOk
-            ? `<p class="hint ad-ok-line">${esc(provLabel)}에서 ${meta.artist ? '제목·아티스트를' : '제목·커버를'} 채웠어요.${meta.artist ? ' 고쳐도 됩니다.' : ' 아티스트는 직접 입력해 주세요.'}</p>`
-            : `<p class="hint">자동 조회가 되지 않았어요. 제목·아티스트를 직접 입력해 주세요.</p>`))
-        : `<p class="hint">${esc(EMBED_HELP)}</p>`);
-
-    return `<section class="card ad-card ad-wide link-card">
-            <div class="card-head"><svg class="ico"><use href="#i-link"/></svg><h3>링크로 추가</h3>
-              <span class="badge gray">YouTube · SoundCloud · Spotify · Apple Music</span>
-            </div>
-            <div class="field">
-              <label for="adLinkUrl">링크 주소</label>
-              <div class="file-field">
-                <input class="input" id="adLinkUrl" value="${esc(L.url)}" placeholder="https://www.youtube.com/watch?v=… · https://open.spotify.com/track/… · https://music.apple.com/…" autocomplete="off" spellcheck="false">
-                <button class="file-pick" data-ad="link-fetch">${L.busy ? '조회 중…' : '조회'}</button>
-              </div>
-              <div class="link-detect">
-                ${parsed
-                  ? `<span class="prov-chip prov-${esc(prov)}"><span class="prov-dot"></span><span class="prov-name">${esc(provLabel)}</span><span class="prov-kind">${esc(parsed.embedKind || '')}</span></span>`
-                  : `<span class="prov-chip prov-none"><span class="prov-dot"></span><span class="prov-name">플랫폼 자동 판별</span></span>`}
-              </div>
-              ${note}
-            </div>
-            <div class="link-preview" ${parsed ? '' : 'hidden'}>
-              <div class="lp-art">${thumb ? `<img src="${esc(thumb)}" alt="" loading="lazy">` : '<svg class="ico"><use href="#i-lyrics"/></svg>'}</div>
-              <div class="lp-fields">
-                <div class="field-row">
-                  <div class="field"><label for="adLinkTitle">제목</label><input class="input" id="adLinkTitle" value="${esc(title)}" placeholder="곡 제목"></div>
-                  <div class="field"><label for="adLinkArtist">아티스트</label><input class="input" id="adLinkArtist" value="${esc(artist)}" placeholder="아티스트"></div>
-                </div>
-                <div class="field-row">
-                  <div class="field"><label for="adLinkAlbum">앨범</label><input class="input" id="adLinkAlbum" value="${esc(L.album || meta.album || '')}" placeholder="앨범 (선택)"></div>
-                  <div class="field"><label for="adLinkLrc">가사 (LRC · 선택)</label><input class="input" id="adLinkLrc" value="${esc(L.lrc || '')}" placeholder="[00:12.30] 첫 번째 줄"></div>
-                </div>
-              </div>
-            </div>
-            <div class="card-actions">
-              <button class="btn primary" data-ad="link-add"><svg class="ico"><use href="#i-plus"/></svg>곡으로 추가</button>
-              <button class="btn" data-ad="link-clear">입력 비우기</button>
-            </div>
-            ${localEmbedHTML()}
-          </section>`;
-  }
-
-  /* PAT 없이 이 기기에만 추가한 링크 곡 (저장소에는 안 올라감) */
-  function localEmbedHTML() {
-    const appState = app() && app().state;
-    const locals = ((appState && appState.tracks) || []).filter((t) => t.source === 'local' && SONA.Embed.isEmbed(t));
-    const note = Cloud.isConnected()
-      ? ''
-      : '<p class="hint">PAT가 없어도 이 기기에만 링크 곡을 담아 들을 수 있어요. 저장소에 남기려면 위에서 토큰을 저장하세요.</p>';
-    if (!locals.length) return note;
-    return `${note}<div class="ad-list link-local-list">${locals.map((t) => `
-      <div class="ad-row">
-        <span class="ad-cover">${t.coverUrl ? `<img src="${esc(t.coverUrl)}" alt="" loading="lazy">` : '<span class="ad-ph"><svg class="ico"><use href="#i-lyrics"/></svg></span>'}</span>
-        <span class="ad-meta"><span class="ad-t">${esc(t.title)}</span><span class="ad-s">${esc(t.artist || '')} · ${esc(SONA.Embed.label(t.provider))} · 이 기기에만</span></span>
-        <button class="btn sm danger" data-ad="link-local-del" data-id="${esc(t.id)}">삭제</button>
-      </div>`).join('')}</div>`;
-  }
-
-  async function removeLocalEmbed(id) {
-    const appState = app() && app().state;
-    if (!appState) return;
-    const track = appState.tracks.find((t) => t.id === id);
-    if (!track) return;
-    try { await DB.deleteTrack(id); } catch (e) { /* ignore */ }
-    appState.tracks = appState.tracks.filter((t) => t.id !== id);
-    if (appState.current && appState.current.id === id && SONA.Player) {
-      // 재생 중이던 링크 곡이면 멈춘다
-      try { SONA.Player.setQueue([], 0, false); } catch (e) { /* ignore */ }
-    }
-    app().render();
-    render();
-    setStatus('이 기기에서 지웠어요 · ' + track.title, 'ok');
-  }
-
-  function linkEls() {
-    return {
-      url: $('#adLinkUrl'),
-      title: $('#adLinkTitle'),
-      artist: $('#adLinkArtist'),
-      album: $('#adLinkAlbum'),
-      lrc: $('#adLinkLrc')
-    };
-  }
-
-  function readLinkInputs() {
-    const e = linkEls();
-    if (e.title) admin.link.title = e.title.value;
-    if (e.artist) admin.link.artist = e.artist.value;
-    if (e.album) admin.link.album = e.album.value;
-    if (e.lrc) admin.link.lrc = e.lrc.value;
-  }
-
-  function renderLinkCard() {
-    // 카드만 다시 그려 입력 중인 다른 폼·포커스를 건드리지 않는다
-    const host = panel();
-    if (!host) return;
-    const card = host.querySelector('.link-card');
-    if (!card) return;
-    const html = linkCardHTML();
-    const tmp = document.createElement('div');
-    tmp.innerHTML = html;
-    const next = tmp.firstElementChild;
-    if (next) card.replaceWith(next);
-    bindLinkInputs();
-  }
-
-  function bindLinkInputs() {
-    const url = $('#adLinkUrl');
-    if (!url || url.dataset.bound === '1') return;
-    url.dataset.bound = '1';
-    const run = SONA.debounce(() => { inspectLink(); }, 320);
-    url.addEventListener('input', () => { admin.link.url = url.value; admin.link.error = ''; run(); });
-      url.addEventListener('paste', () => setTimeout(() => { admin.link.url = url.value; inspectLink(); }, 30));
-    url.addEventListener('keydown', (evt) => {
-      if (evt.key === 'Enter') { evt.preventDefault(); inspectLink(); }
-    });
-  }
-
-  async function inspectLink() {
-    readLinkInputs();
-    const e = linkEls();
-    const raw = (e.url ? e.url.value : admin.link.url || '').trim();
-    admin.link.url = raw;
-    if (!raw) {
-      admin.link.parsed = null; admin.link.meta = null; admin.link.error = ''; admin.link.busy = false;
-      renderLinkCard();
-      return;
-    }
-    const parsed = SONA.Embed.parse(raw);
-    if (!parsed) {
-      admin.link.parsed = null; admin.link.meta = null; admin.link.busy = false;
-      admin.link.error = '지원하는 링크가 아니에요. YouTube · SoundCloud · Spotify · Apple Music 주소를 넣어 주세요.';
-      renderLinkCard();
-      return;
-    }
-    const seq = ++admin.link.seq;
-    // 링크가 바뀌면 앞 링크에서 고친 제목·아티스트는 지운다 (같은 링크 재조회면 유지)
-    if (admin.link.forUrl !== parsed.externalUrl) {
-      admin.link.title = ''; admin.link.artist = ''; admin.link.album = ''; admin.link.lrc = '';
-      admin.link.forUrl = parsed.externalUrl;
-    }
-    admin.link.parsed = parsed;
-    admin.link.meta = { title: parsed.fallbackTitle || '', artist: parsed.fallbackArtist || '', thumbnail: parsed.thumbnail || '', lookupOk: false };
-    admin.link.error = '';
-    // 조회 결과가 늦게 와도 마지막 링크만 반영한다
-    admin.link.busy = true;
-    renderLinkCard();
-    let meta = null;
-    try { meta = await SONA.Embed.fetchMeta(parsed); } catch (err) { meta = null; }
-    if (seq !== admin.link.seq) return;
-    admin.link.busy = false;
-    if (meta) {
-      admin.link.meta = meta;
-      if (!meta.lookupOk) admin.link.error = '';
-    }
-    renderLinkCard();
-  }
-
-  function clearLink() {
-    admin.link = { url: '', parsed: null, meta: null, busy: false, error: '', savedLocal: false, seq: admin.link.seq + 1, forUrl: '', title: '', artist: '', album: '', lrc: '' };
-    render();
-    setStatus('링크 입력을 비웠어요', 'ok');
-  }
-
-  async function addLink() {
-    if (admin.busy || admin.link.busy) return;
-    const parsed = admin.link.parsed;
-    if (!parsed) { setStatus('먼저 링크를 붙여넣어 주세요', 'err'); return; }
-    readLinkInputs();
-    const L = admin.link;
-    const title = (L.title || (L.meta && L.meta.title) || parsed.fallbackTitle || '').trim();
-    const artist = (L.artist || (L.meta && L.meta.artist) || parsed.fallbackArtist || '').trim();
-    if (!title) { setStatus('제목을 입력해 주세요', 'err'); return; }
-
-    const connected = Cloud.isConnected();
-    admin.busy = true;
-    setStatus(connected ? '링크 곡을 저장소에 추가하는 중…' : '이 기기에 링크 곡을 추가하는 중…');
-    const id = SONA.uid('ad');
-    const track = {
-      id: (connected ? 'cloud_' : 'local_') + id,
-      cloudId: id,
-      source: connected ? 'cloud' : 'local',
-      sourceType: 'embed',
-      provider: parsed.provider,
-      externalUrl: parsed.externalUrl,
-      embedUrl: parsed.embedUrl,
-      embedKind: parsed.embedKind,
-      thumbnail: (L.meta && L.meta.thumbnail) || parsed.thumbnail || '',
-      title,
-      artist: artist || '알 수 없는 아티스트',
-      album: (L.album || (L.meta && L.meta.album) || '').trim(),
-      duration: Number((L.meta && L.meta.duration) || 0) || 0,
-      lrc: L.lrc || '',
-      createdAt: Date.now(),
-      updatedAt: Date.now()
-    };
-    try {
-      if (connected) {
-        await Cloud.pushTrack(track, (msg) => setStatus(msg));
-        await loadCloudList(true);
-        await app().syncCloud(true);
-      } else {
-        await DB.putTrack(track);
-        const list = app().state.tracks.slice();
-        if (!list.some((t) => t.id === track.id)) list.push(track);
-        app().state.tracks = list;
-        app().render();
-      }
-      admin.link = { url: '', parsed: null, meta: null, busy: false, error: '', savedLocal: false, seq: admin.link.seq + 1, forUrl: '', title: '', artist: '', album: '', lrc: '' };
-      render();
-      setStatus((connected ? '저장소에 추가했어요 · ' : '이 기기에 추가했어요 · ') + title, 'ok');
-    } catch (e) {
-      setStatus('추가하지 못했어요: ' + (e.message || e), 'err');
-    } finally {
-      admin.busy = false;
-    }
   }
 
   /* ============================================================ form */
@@ -412,7 +173,6 @@
     pick('adCoverFile', 'adCoverName', 'cover');
     pick('adVideoFile', 'adVideoName', 'video');
     pick('adLrcFile', 'adLrcName', 'lrc');
-    bindLinkInputs();
   }
 
   function readCreds() {
@@ -673,10 +433,6 @@
       case 'pick-lrc': $('#adLrcFile').click(); break;
       case 'reset-form': resetForm(); render(); break;
       case 'upload': uploadNew(); break;
-      case 'link-fetch': readLinkInputs(); inspectLink(); break;
-      case 'link-add': addLink(); break;
-      case 'link-clear': clearLink(); break;
-      case 'link-local-del': removeLocalEmbed(id); break;
       case 'edit': editCloud(id); break;
       case 'del': deleteCloud(id); break;
       default: break;
